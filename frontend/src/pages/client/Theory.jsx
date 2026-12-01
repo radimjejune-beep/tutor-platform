@@ -28,13 +28,13 @@ export function TheoryList() {
         {list.error && <ErrorBox error={list.error} onRetry={list.reload} />}
         {list.data && !list.data.length && <Empty title={q ? 'Ничего не нашлось' : 'Материалов пока нет'} />}
         {(list.data || []).map((i) => (
-          <div key={i.id} className="assign-row" onClick={() => navigate(`/theory/${i.id}`)}>
+          <Link key={i.id} className="assign-row" style={{color:'inherit',textDecoration:'none'}} to={`/theory/${i.id}`}>
             <div className="assign-icon"><Icon name="library" /></div>
             <div className="list-main">
               <div className="list-title truncate">{i.title}</div>
               <div className="list-sub truncate">{[examLabel(i), i.subject].filter(Boolean).join(' · ')}</div>
             </div>
-          </div>
+          </Link>
         ))}
       </section>
     </>

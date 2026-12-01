@@ -1,7 +1,7 @@
 // pages/client/Homework.jsx — список заданий ученика
 import { api } from '../../api';
 import HomeworkSections from '../../components/HomeworkSections';
-import { useLoad, Spinner, ErrorBox, Empty, Badge, Icon, navigate } from '../../ui';
+import { useLoad, Spinner, ErrorBox, Empty, Badge, Icon, Link, navigate } from '../../ui';
 import { shortDate, HW_STATUS, todayISO } from '../../format';
 
 export default function ClientHomework({ student, isParent }) {
@@ -14,7 +14,7 @@ export default function ClientHomework({ student, isParent }) {
   const Row = ({ h }) => {
     const overdue = h.status === 'assigned' && h.due_on && h.due_on < today;
     return (
-      <div className="assign-row" onClick={() => navigate(`/homework/${h.id}`)}>
+      <Link className="assign-row" style={{color:'inherit',textDecoration:'none'}} to={`/homework/${h.id}`}>
         <div className="assign-icon"><Icon name={h.question_count ? 'quiz' : 'book'} /></div>
         <div className="list-main">
           <div className="list-title truncate">{h.title}</div>
@@ -31,7 +31,7 @@ export default function ClientHomework({ student, isParent }) {
         ) : (
           <Badge tone={HW_STATUS[h.status].tone}>{HW_STATUS[h.status].label}</Badge>
         )}
-      </div>
+      </Link>
     );
   };
 

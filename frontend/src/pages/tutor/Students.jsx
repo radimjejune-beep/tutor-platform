@@ -2,7 +2,7 @@
 import { MethodTip } from '../Method';
 import { useState } from 'react';
 import { api } from '../../api';
-import { useLoad, Spinner, ErrorBox, Empty, Badge, Icon, navigate } from '../../ui';
+import { useLoad, Spinner, ErrorBox, Empty, Badge, Icon, Link, navigate } from '../../ui';
 import { StudentModal } from './modals';
 import ImportStudents from './ImportStudents';
 import { PeopleTabs } from './Groups';
@@ -59,7 +59,7 @@ export default function Students() {
         )}
         <div className="list">
           {shown.map((s) => (
-            <div key={s.id} className="list-item clickable" onClick={() => navigate(`/students/${s.id}`)}>
+            <Link key={s.id} className="list-item clickable" style={{color:'inherit',textDecoration:'none'}} to={`/students/${s.id}`}>
               <div className="avatar">{s.full_name.split(/\s+/).slice(0, 2).map((p) => p[0]).join('').toUpperCase()}</div>
               <div className="list-main">
                 <div className="list-title">{s.full_name}</div>
@@ -74,7 +74,7 @@ export default function Students() {
                 {s.lessons_remaining > 0 && <Badge tone="green">Абонемент: {s.lessons_remaining}</Badge>}
                 {!s.login && <Badge>Без входа</Badge>}
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </div>

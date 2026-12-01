@@ -5,7 +5,7 @@ import SubjectInput from '../../components/SubjectInput';
 import { subjectInfo } from '../../subjects';
 import { useAuth } from '../../auth';
 import { api } from '../../api';
-import { Modal, Field, useSubmit, useToast, useLoad, Badge, Icon } from '../../ui';
+import { Modal, Field, useSubmit, useToast, useLoad, Badge, Icon, ErrorBox } from '../../ui';
 import {
   LESSON_STATUS, SKILLS, METHOD, CATEGORY,
   toLocalInput, fromLocalInput, todayISO, rub, relativeDay, time, dayMonth, lessonsWord,
@@ -29,7 +29,7 @@ function Actions({ onClose, busy, label, children }) {
    ============================================================ */
 export function NewLessonModal({ studentId, groupId: fixedGroup, defaultStart, onClose, onSaved }) {
   const toast = useToast();
-  const students = useLoad(() => (studentId ? Promise.resolve([]) : api.students()), []);
+  const students = useLoad(() => (studentId ? api.student(studentId).then(student=>[student]) : api.students()), [studentId]);
   const groups = useLoad(() => (studentId ? Promise.resolve([]) : api.groups().catch(() => [])), []);
   const start = defaultStart || (() => {
     const d = new Date();
@@ -89,10 +89,11 @@ export function NewLessonModal({ studentId, groupId: fixedGroup, defaultStart, o
 
   return (
     <Modal title="Новое занятие" onClose={onClose}>
+      {students.error&&<ErrorBox error={students.error} onRetry={students.reload}/>}
       <form className="form" onSubmit={submit}>
         {!studentId && !fixedGroup && (
           <Field label="Ученик или группа">
-            <select className="select" value={f.student_id} onChange={(e) => setF({ ...f, student_id: e.target.value })} required>
+            <select className="select" value={f.student_id} onChange={(e) => setF({ ...f, student_id: e.target.value, subject: '' })} required>
               <option value="">Выберите</option>
               <optgroup label="Ученики">
                 {(students.data || []).map((s) => (
@@ -107,6 +108,7 @@ export function NewLessonModal({ studentId, groupId: fixedGroup, defaultStart, o
             </select>
           </Field>
         )}
+        {picked&&!groupId&&<LessonSubjectField key={picked.id} studentId={picked.id} value={f.subject} onChange={subject=>setF(current=>({...current,subject}))}/>}
         <div className="form-row">
           <Field label="Дата и время">
             <input className="input" type="datetime-local" value={f.starts_at}

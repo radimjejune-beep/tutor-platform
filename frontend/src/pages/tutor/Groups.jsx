@@ -39,7 +39,7 @@ export function GroupsList() {
           </Empty>
         )}
         {(list.data || []).map((g) => (
-          <div key={g.id} className="list-item clickable" onClick={() => navigate(`/groups/${g.id}`)}>
+          <Link key={g.id} className="list-item clickable" style={{color:'inherit',textDecoration:'none'}} to={`/groups/${g.id}`}>
             <div className="avatar">{g.members.length}</div>
             <div className="list-main">
               <div className="list-title">{g.name}</div>
@@ -49,7 +49,7 @@ export function GroupsList() {
               </div>
             </div>
             {g.level && <Badge>{g.level}</Badge>}
-          </div>
+          </Link>
         ))}
       </section>
       {adding && <GroupModal onClose={() => setAdding(false)} onSaved={(g) => navigate(`/groups/${g.id}`)} />}

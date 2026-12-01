@@ -95,7 +95,7 @@ export default function WeekGrid({ from, lessons, onOpen, onCreate, onMove }) {
   };
 
   return (
-    <div className="week-scroll">
+    <div className="week-scroll" role="region" aria-label="Расписание на неделю, прокрутка по горизонтали" tabIndex={0}>
       <div className="week">
         <div className="week-head">
           <div />

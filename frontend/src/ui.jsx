@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom';
 import {prepareWorkspaceScroll,setWorkspaceUser} from './workspace-state';
 // ui.jsx — общие компоненты: роутер, иконки, модальные окна, уведомления, загрузка данных
 import { Children, cloneElement, isValidElement, useId, createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -155,7 +156,7 @@ export function Modal({ title, onClose, children, wide, drawer=false }) {
     if (!modalStack.length) { originalBodyOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden'; }
     modalStack.push(node);
     const controls = () => [...node.querySelectorAll('button,a[href],input,select,textarea,[tabindex]')].filter(e => !e.disabled && e.tabIndex >= 0 && e.getClientRects().length);
-    const frame = requestAnimationFrame(() => { if (modalStack.at(-1) === node) (node.querySelector('input:not([type=hidden]):not([disabled]),textarea:not([disabled]),select:not([disabled])') || controls()[0] || node).focus(); });
+    const frame = requestAnimationFrame(() => { if (modalStack.at(-1) === node && !node.contains(document.activeElement)) (node.querySelector('input:not([type=hidden]):not([disabled]),textarea:not([disabled]),select:not([disabled])') || controls()[0] || node).focus(); });
     const onKey = e => {
       if (modalStack.at(-1) !== node) return;
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close.current(); }
@@ -174,7 +175,7 @@ export function Modal({ title, onClose, children, wide, drawer=false }) {
       if (previous?.isConnected && (!modalStack.length || modalStack.at(-1).contains(previous))) previous.focus();
     };
   }, []);
-  return (
+  const content = (
     <div className={`overlay ${drawer ? 'overlay-drawer' : ''}`} onMouseDown={e => e.target === e.currentTarget && close.current()}>
       <div ref={dialog} tabIndex={-1} className={`modal ${wide ? 'modal-wide' : ''} ${drawer ? 'modal-drawer' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head"><h2>{title}</h2><button type="button" className="icon-btn" onClick={onClose} aria-label="Закрыть"><Icon name="close" /></button></div>
@@ -182,6 +183,7 @@ export function Modal({ title, onClose, children, wide, drawer=false }) {
       </div>
     </div>
   );
+  return document.body ? createPortal(content, document.body) : content;
 }
 
 // Форма в модальном окне: сама показывает ошибку и блокирует кнопку на время сохранения

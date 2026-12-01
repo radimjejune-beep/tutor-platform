@@ -26,8 +26,10 @@ async function addWords(db, studentId, words, source, unitId = null, subject = n
         ? `UPDATE SET box = 0, due_on = CURRENT_DATE, lapses = vocab_items.lapses + 1,
                       translation = COALESCE(vocab_items.translation, EXCLUDED.translation),
                       example = COALESCE(vocab_items.example, EXCLUDED.example)`
-        : `UPDATE SET translation = COALESCE(EXCLUDED.translation, vocab_items.translation),
-                      example = COALESCE(EXCLUDED.example, vocab_items.example),
+        : `UPDATE SET translation = CASE WHEN vocab_items.source='self' AND EXCLUDED.source IN ('set','unit')
+                        THEN vocab_items.translation ELSE COALESCE(EXCLUDED.translation, vocab_items.translation) END,
+                      example = CASE WHEN vocab_items.source='self' AND EXCLUDED.source IN ('set','unit')
+                        THEN vocab_items.example ELSE COALESCE(EXCLUDED.example, vocab_items.example) END,
                       unit_id = COALESCE(vocab_items.unit_id, EXCLUDED.unit_id)`;
     const { rows } = await db.query(
       `INSERT INTO vocab_items (student_id, term, translation, example, source, unit_id, subject)

@@ -1,4 +1,5 @@
 import {reviewDestination} from '../../learning-flow.js';
+import {assignmentDraftKey,assignmentPresetItems} from '../../assignment-draft.js';
 import {StartWritingReview,WritingInbox} from '../learning/WritingReview';
 import {HomeworkRecap,LessonRecap} from '../../components/LessonRecap';
 import SubjectInput from '../../components/SubjectInput';
@@ -17,7 +18,7 @@ import { useEffect,useRef,useState } from 'react';
 import Materials, { UploadArea, Comments } from '../../components/Materials';
 import { SheetContext } from '../../games/Sheet';
 import { api } from '../../api';
-import { useLoad, Spinner, ErrorBox, Empty, Badge, Icon, Link, Field, Modal, navigate, useToast, useSubmit, readDraft, clearDraft, useDraftSave, DraftNotice } from '../../ui';
+import { useLoad, Spinner, ErrorBox, Empty, Badge, Icon, Link, Field, Modal, navigate, useToast, useSubmit, readDraft, writeDraft, clearDraft, useDraftSave, DraftNotice } from '../../ui';
 import { FileList, FileUploadButton } from '../../components/Files';
 import { QuizEditor, QuizForm, cleanQuestions } from '../../components/Quiz';
 import LibraryItem from '../../components/LibraryItem';
@@ -33,6 +34,17 @@ function EditorOption({title,count,defaultOpen=false,children}){
  return <details className="editor-option" open={defaultOpen}><summary><span>{title}</span>{count>0&&<span className="badge">{count}</span>}</summary><div className="editor-option-body">{children}</div></details>;
 }
 
+function useAssignmentRefresh(reload) {
+ const current=useRef(reload);current.current=reload;
+ useEffect(()=>{
+  let last=Date.now();
+  const refresh=()=>{if(document.visibilityState==='hidden'||Date.now()-last<1000)return;last=Date.now();current.current();};
+  const timer=setInterval(refresh,15000);
+  window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
+  return()=>{clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
+ },[]);
+}
+
 /* ============================================================
    Список заданий
    ============================================================ */
@@ -44,6 +56,7 @@ export function AssignmentsList() {
  const {user}=useAuth(),toast=useToast(),initial=readWorkspace('assignments',{view:'active',student:'all',section:'all',search:'',subject:'all',page:1});
  const lastFilters=useRef(null);
  const list=useLoad(()=>api.assignments(),[]),[subjectFilter,setSubjectFilter]=useState(initial.subject||'all'),[view,setView]=useState(()=>new URLSearchParams(location.hash.split('?')[1]||'').get('status')==='submitted'?'review':initial.view),[student,setStudent]=useState(initial.student),[section,setSection]=useState(initial.section),[search,setSearch]=useState(initial.search),[page,setPage]=useState(initial.page),[selected,setSelected]=useState(new Set()),[archiving,setArchiving]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ useAssignmentRefresh(list.reload);
  useEffect(()=>{saveWorkspace('assignments',{view,student,section,search,page,subject:subjectFilter});},[view,student,section,search,page,subjectFilter]);
  useEffect(()=>{const key=JSON.stringify([view,student,section,search,subjectFilter]);if(lastFilters.current!==null&&lastFilters.current!==key){setSelected(new Set());setPage(1);}lastFilters.current=key;},[view,student,section,search,subjectFilter]);
  useEffect(()=>{if(!list.loading&&list.data)finishWorkspaceScroll();},[list.loading,list.data]);
@@ -87,7 +100,9 @@ function EditorForm({ lesson,isNew, students, assignment, presetStudentId, prese
   const toast = useToast();
   const assignedIds = new Set((assignment?.submissions || []).map((s) => s.student_id));
   // Черновик: незаконченное задание сохраняется в браузере и возвращается при следующем открытии
-  const dkey = isNew ? (lesson?`assign:new:lesson:${lesson.id}`:'assign:new') : `assign:${assignment.id}`;
+  const dkey = assignmentDraftKey({assignmentId:assignment?.id,lessonId:lesson?.id,items:presetItems,
+    students:presetStudents?.length?presetStudents:presetStudentId?[presetStudentId]:[],
+    subject:new URLSearchParams(location.hash.split('?')[1]||'').get('subject')||''});
   const [base] = useState(() => ({
     subject:lesson?.subject||assignment?.subject||new URLSearchParams(location.hash.split('?')[1]||'').get('subject')||'',
     title: assignment?.title || (lesson?.topic?`После урока: ${lesson.topic}`:''),
@@ -99,23 +114,35 @@ function EditorForm({ lesson,isNew, students, assignment, presetStudentId, prese
     students: new Set(lesson?[lesson.student_id]:presetStudents?.length ? presetStudents : presetStudentId ? [presetStudentId] : []),
     vocab: assignment ? Boolean(assignment.vocab_practice) : false,
     vocabCount: assignment?.vocab_practice?.count || 12,
-    items: assignment?.library_item_ids || presetItems || [],
+    items: assignmentPresetItems({assignment,presetItems,lesson}),
     setId: assignment?.word_set_id || null,
     answer_mode: assignment?.answer_mode || 'both',
   }));
   const [draft] = useState(() => readDraft(dkey));
   const restored = draft?.value?.f;
+  const [issued,setIssued]=useState(()=>draft?.value?.issuedId?{id:draft.value.issuedId}:null);
+  const createdAssignment=useRef(issued),createdWordSet=useRef(draft?.value?.createdWordSetId?{id:draft.value.createdWordSetId}:null),uploadedFiles=useRef(new Set());
+  const [uploadedCount,setUploadedCount]=useState(0);
   const [f, setF] = useState(() => (restored ? { ...base, ...restored, students: new Set(restored.students || []) } : base));
   const [newWords, setNewWords] = useState(() => draft?.value?.newWords || []); // слова к уроку: новый набор из вставленного списка
   const [pendingFiles, setPendingFiles] = useState([]); // для нового задания — загрузим после создания
   const [showQuiz, setShowQuiz] = useState(() => (draft?.value ? Boolean(draft.value.showQuiz) : Boolean(assignment?.questions?.length)));
   const [restoredAt, setRestoredAt] = useState(restored ? draft.at : null);
-  const snapshot = { f: { ...f, students: [...f.students] }, newWords, showQuiz, hadFiles: pendingFiles.length > 0 };
+  const snapshot = { f: { ...f, students: [...f.students] }, newWords, showQuiz, hadFiles: pendingFiles.length > 0,issuedId:issued?.id||null,createdWordSetId:createdWordSet.current?.id||null };
   const baseJson = useState(() => JSON.stringify({ ...base, students: [...base.students] }))[0];
-  const changed = JSON.stringify(snapshot.f) !== baseJson || newWords.length > 0;
+  const changed = JSON.stringify(snapshot.f) !== baseJson || newWords.length > 0 || Boolean(issued);
   useDraftSave(dkey, snapshot, changed);
   const resetDraft = () => { clearDraft(dkey); setF(base); setNewWords([]); setShowQuiz(Boolean(assignment?.questions?.length)); setRestoredAt(null); };
   const [picking, setPicking] = useState(false);
+  const finishUploads=async created=>{
+    for(const file of pendingFiles){
+      if(uploadedFiles.current.has(file))continue;
+      await api.uploadFile({assignment_id:created.id},file);
+      uploadedFiles.current.add(file);setUploadedCount(uploadedFiles.current.size);
+    }
+    clearDraft(dkey);toast(`Задание выдано: ${f.students.size} ${plural(f.students.size,'ученик','ученика','учеников')}`);
+    navigate(`/homework/${created.id}`);
+  };
 
   const toggle = (sid) => {
     const next = new Set(f.students);
@@ -124,6 +151,8 @@ function EditorForm({ lesson,isNew, students, assignment, presetStudentId, prese
   };
 
   const { busy, error, submit } = useSubmit(async () => {
+    if(isNew&&createdAssignment.current){await finishUploads(createdAssignment.current);return;}
+    if(isNew&&!f.students.size)throw new Error('Выберите хотя бы одного ученика');
     const body = {
       title: f.title.trim(),
       section_id: f.section_id || null,
@@ -143,7 +172,12 @@ function EditorForm({ lesson,isNew, students, assignment, presetStudentId, prese
         const have = new Set(cur.words.map((w) => w.term.toLowerCase()));
         await api.updateWordSet(f.setId, { words: [...cur.words, ...newWords.filter((w) => !have.has(w.term.toLowerCase()))].slice(0, 500) });
       } else {
-        const created = await api.createWordSet({ subject:f.subject||lesson?.subject||undefined,title: `${subj.Items}: ${f.title.trim()}`.slice(0, 200), words: newWords.slice(0, 500), for_all: false, student_ids: who.length ? who : undefined });
+        const setData={subject:f.subject||lesson?.subject||undefined,title:`${subj.Items}: ${f.title.trim()}`.slice(0,200),words:newWords.slice(0,500),for_all:false,student_ids:[]};
+        let created=createdWordSet.current;
+        if(created)await api.updateWordSet(created.id,{title:setData.title,words:setData.words});
+        else created=await api.createWordSet(setData);
+        createdWordSet.current=created;
+        writeDraft(dkey,{...snapshot,createdWordSetId:created.id});
         body.word_set_id = created.id;
       }
     }
@@ -151,10 +185,10 @@ function EditorForm({ lesson,isNew, students, assignment, presetStudentId, prese
     if (isNew) {
       if (!f.students.size) throw new Error('Выберите хотя бы одного ученика');
       const created = await api.createAssignment({ ...body, subject:f.subject||undefined,lesson_id:lesson?.id, student_ids: [...f.students] });
-      clearDraft(dkey);
-      for (const file of pendingFiles) await api.uploadFile({ assignment_id: created.id }, file);
-      toast(`Задание выдано: ${f.students.size} ${plural(f.students.size, 'ученик', 'ученика', 'учеников')}`);
-      navigate(`/homework/${created.id}`);
+      createdAssignment.current=created;
+      writeDraft(dkey,{...snapshot,issuedId:created.id,createdWordSetId:createdWordSet.current?.id||null});
+      if(pendingFiles.length)setIssued(created);
+      await finishUploads(created);
     } else {
       await api.updateAssignment(assignment.id, { ...body, add_student_ids: [...f.students] });
       clearDraft(dkey);
@@ -164,6 +198,8 @@ function EditorForm({ lesson,isNew, students, assignment, presetStudentId, prese
   });
 
   const active = students.filter((s) => !assignedIds.has(s.id)&&(!lesson||s.id===lesson.student_id));
+
+  if(issued)return <><BackLink to={`/homework/${issued.id}`}>К созданному заданию</BackLink><div className="page-head"><h1 className="page-title">Задание создано</h1></div><section className="panel form" aria-label="Загрузка оставшихся файлов"><h2 className="section-title">{f.title}</h2><p>Ученик уже получил задание. {pendingFiles.length?`Загружено файлов: ${uploadedCount} из ${pendingFiles.length}. Повтор загрузки продолжит эту выдачу.`:"После обновления страницы оставшиеся файлы можно добавить в уже созданное задание."}</p>{error&&<div className="alert" role="alert">Не все файлы загрузились: {error}</div>}<div className="row wrap" style={{gap:10}}>{pendingFiles.length>0&&<button type="button" className="btn" disabled={busy} onClick={submit}>{busy?'Загружаем файлы…':'Повторить загрузку'}</button>}{!pendingFiles.length&&<Link className="btn" to={`/homework/${issued.id}/edit`}>Добавить оставшиеся файлы</Link>}<Link className="btn btn-secondary" to={`/homework/${issued.id}`}>Открыть задание</Link></div></section></>;
 
   return (
     <>
@@ -319,6 +355,7 @@ export function AssignmentPage({ id }) {
   const subj = useSubject();
   const toast = useToast();
   const a = useLoad(() => api.assignment(id), [id]);
+  useAssignmentRefresh(a.reload);
   if (a.loading) return <Spinner />;
   if (a.error) return <ErrorBox error={a.error} onRetry={a.reload} />;
   const d = a.data;
@@ -378,7 +415,7 @@ export function AssignmentPage({ id }) {
           </div>
           <div className="list">
             {d.submissions.map((s) => (
-              <div key={s.id} className="list-item clickable" onClick={() => navigate(`/homework/${d.id}/review/${s.id}`)}>
+              <Link key={s.id} className="list-item clickable" style={{color:'inherit',textDecoration:'none'}} aria-label={`${s.status==='submitted'?'Проверить':'Открыть'} работу: ${s.student_name}`} to={`/homework/${d.id}/review/${s.id}`}>
                 <div className="list-main">
                   <div className="list-title truncate">{s.student_name}</div>
                   <div className="list-sub">
@@ -392,7 +429,7 @@ export function AssignmentPage({ id }) {
                 ) : s.status === 'submitted' ? (
                   <Badge tone="brass">{s.quiz_score !== null ? `Тест ${s.quiz_score}%` : s.vocab_result ? `Слова ${s.vocab_result.correct}/${s.vocab_result.total}` : 'Проверить'}</Badge>
                 ) : null}
-              </div>
+              </Link>
             ))}
           </div>
           <Link to={`/homework/${d.id}/edit`} className="btn btn-quiet btn-sm" style={{ marginTop: 10 }}><Icon name="plus" /> Выдать ещё ученикам</Link>
@@ -585,7 +622,7 @@ export function AssignmentTasks({ ids, showPrivate, homework, canPlay }) {
 function HomeworkWords({ setId, onSetId, words, onWords }) {
   const subj = useSubject();
   const sets = useLoad(() => api.wordSets(), []);
-  const [mode, setMode] = useState(setId ? 'set' : 'none');
+  const [mode, setMode] = useState(setId ? 'set' : words.length ? 'new' : 'none');
   const current = sets.data?.find((x) => x.id === setId);
   return (
     <section className="panel">
@@ -602,7 +639,7 @@ function HomeworkWords({ setId, onSetId, words, onWords }) {
       </div>
       {mode === 'new' && (
         <>
-          <WordPaste onWords={(w) => onWords(w)} rows={6} placeholder={`${subj.Items} к уроку: ${subj.item[0]} и ${subj.meaning} через Tab, тире или запятую\n\n${subj.lessonExample}`} />
+          <WordPaste onWords={(w) => onWords(w)} initialText={words.map(word=>[word.term,word.translation||'',word.example||''].join('\t')).join('\n')} rows={6} placeholder={`${subj.Items} к уроку: ${subj.item[0]} и ${subj.meaning} через Tab, тире или запятую\n\n${subj.lessonExample}`} />
           <div className="small muted" style={{ marginTop: 8 }}>{words.length ? `Создастся набор «${subj.Items}: название задания» из ${words.length} карточек. Его можно поправить потом в разделе «Карточки».` : 'Набор создастся при сохранении задания.'}</div>
         </>
       )}
@@ -621,9 +658,9 @@ function HomeworkWords({ setId, onSetId, words, onWords }) {
               </div>
             )}
             {setId && (
-              <details style={{ marginTop: 12 }}>
+              <details style={{ marginTop: 12 }} open={words.length>0}>
                 <summary className="small" style={{ cursor: 'pointer' }}>Добавить в этот набор ещё {subj.items}</summary>
-                <div style={{ marginTop: 10 }}><WordPaste onWords={(w) => onWords(w)} rows={4} /></div>
+                <div style={{ marginTop: 10 }}><WordPaste onWords={(w) => onWords(w)} initialText={words.map(word=>[word.term,word.translation||'',word.example||''].join('\t')).join('\n')} rows={4} /></div>
               </details>
             )}
           </>

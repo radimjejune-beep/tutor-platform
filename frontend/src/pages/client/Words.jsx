@@ -1,3 +1,4 @@
+import PersonalWordModal from '../../components/PersonalWordModal';
 // pages/client/Words.jsx — словарь ученика: наборы карточек от преподавателя, личный словарь,
 // свои слова (вставкой списком) и самостоятельная тренировка в любое время
 import { useState } from 'react';
@@ -13,7 +14,7 @@ import { useSubject } from '../../subjects';
 import { shortDate, plural, givenName } from '../../format';
 
 export default function Words({ student, isParent }) {
-  const data = useLoad(() => Promise.all([api.vocab(student.id,student.subject), api.mySets(student.id,student.subject).catch(() => []), api.practiceActivity(student.id,student.subject).catch(() => null)]), [student.id]);
+  const data = useLoad(() => Promise.all([api.vocab(student.id,student.subject), api.mySets(student.id,student.subject).catch(() => []), api.practiceActivity(student.id,student.subject).catch(() => null)]), [student.id,student.subject]);
   const [session, setSession] = useState(false);
   const [adding, setAdding] = useState(false);
   const subj = useSubject(student.subject);
@@ -21,7 +22,8 @@ export default function Words({ student, isParent }) {
 
   if (data.loading) return <Spinner />;
   if (data.error) return <ErrorBox error={data.error} onRetry={data.reload} />;
-  const [{ items, stats }, sets, activity] = data.data;
+  const [{ items, stats, can_manage_personal }, sets, activity] = data.data;
+  const canAdd=can_manage_personal??!isParent;
   const close = () => { setSession(false); data.reload(); };
   const studyWords = items.filter((w) => w.translation).map((w) => ({ key: String(w.id), id: w.id, term: w.term, translation: w.translation, example: w.example, level: w.box >= 4 ? 3 : w.box >= 2 ? 2 : w.box >= 1 ? 1 : 0 }));
 
@@ -39,7 +41,7 @@ export default function Words({ student, isParent }) {
             {isParent ? `Наборы от преподавателя и ${subj.isLang ? 'слова' : 'термины'}, которые учит ${name}.` : `Учи в любое время: наборы от преподавателя, свои ${subj.isLang ? 'слова' : 'термины'} и повторение.`}
           </div>
         </div>
-        <button className="btn btn-secondary" onClick={() => setAdding(true)}><Icon name="plus" /> {subj.isLang ? 'Свои слова' : 'Свои термины'}</button>
+        {canAdd&&<button className="btn" onClick={() => setAdding(true)}><Icon name="plus" /> {subj.isLang ? 'Добавить слово' : 'Добавить термин'}</button>}
       </div>
 
       {session ? (
@@ -91,53 +93,22 @@ export default function Words({ student, isParent }) {
               {stats.due > 0 ? (
                 <button className="btn" style={{ height: 48 }} onClick={() => setSession('cards')}><Icon name="play" /> Повторить {wordsWord(stats.due, subj.item)}</button>
               ) : (
-                <div className="muted small">{stats.total ? 'На сегодня всё повторено' : ''}</div>
+                <div className="muted small">{stats.pending_translation?`Ожидают перевода: ${stats.pending_translation}`:stats.total ? 'На сегодня всё повторено' : ''}</div>
               )}
             </div>
           </section>
 
           <section className="panel">
             {items.length ? (
-              <VocabList items={items} onChanged={data.reload} />
+              <VocabList items={items} allowSelfEdit={canAdd} onChanged={data.reload} />
             ) : (
               <Empty title="Пока пусто">{subj.isLang ? 'Слова' : 'Термины'} появятся после урока и упражнений. Можно добавить свои кнопкой вверху.</Empty>
             )}
           </section>
         </>
       )}
-      {adding && <AddMine student={student} subj={subj} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); data.reload(); }} />}
+      {adding && <PersonalWordModal student={student} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); data.reload(); }} />}
     </>
   );
 }
 
-function AddMine({ student, subj, onClose, onSaved }) {
-  const toast = useToast();
-  const [words, setWords] = useState([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const save = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      const r = await api.addMyWords(student.id, words.slice(0, 300),student.subject);
-      toast(r.added === r.total ? `Добавлено: ${r.added}` : `Добавлено: ${r.added}, остальные уже были`);
-      onSaved();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Modal title={subj.isLang ? 'Добавить свои слова' : 'Добавить свои термины'} onClose={onClose} wide>
-      <p className="small muted" style={{ marginTop: 0 }}>Вставь список из заметок или Word: {subj.isLang ? 'слово' : 'термин'} и {subj.meaning} через Tab, тире или запятую, каждая карточка с новой строки.</p>
-      <WordPaste onWords={(w) => setWords(w)} autoFocus rows={7} subject={student?.subject} />
-      {words.length > 300 && <div className="small" style={{ color: 'var(--danger)' }}>За раз можно добавить до 300 карточек.</div>}
-      {error && <div className="alert" style={{ marginTop: 12 }}>{error}</div>}
-      <div className="modal-actions">
-        <button type="button" className="btn btn-secondary" onClick={onClose}>Отмена</button>
-        <button type="button" className="btn" disabled={!words.length || busy} onClick={save}>{busy ? 'Сохраняем…' : `Добавить${words.length ? ` (${Math.min(words.length, 300)})` : ''}`}</button>
-      </div>
-    </Modal>
-  );
-}

@@ -52,9 +52,9 @@ export function parseCards(text, { termSep = 'auto', cardSep = 'line', customTer
   return out;
 }
 
-export default function WordPaste({ onWords, autoFocus, rows = 8, placeholder, subject }) {
+export default function WordPaste({ onWords, autoFocus, rows = 8, placeholder, subject, initialText = '' }) {
   const subj = useSubject(subject);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [termSep, setTermSep] = useState('auto');
   const [cardSep, setCardSep] = useState('line');
   const [customTerm, setCustomTerm] = useState('');

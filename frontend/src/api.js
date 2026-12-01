@@ -409,6 +409,7 @@ export const api = {
   practiceActivity: (student_id,subject) => request('GET', `/wordsets/activity${qs({ student_id,subject })}`),
   addMyWords: (student_id, items,subject) => request('POST', '/vocab/mine', { student_id, items,subject }),
   deleteMyWord: (id) => request('DELETE', `/vocab/mine/${id}`),
+  updateMyWord: (id, data) => request('PATCH', `/vocab/mine/${id}`, data),
 
   recommendations: (student_id,subject) => request('GET', `/progress/students/${student_id}/recommendations${qs({subject})}`),
 

@@ -3,7 +3,7 @@ const studySubjects=require('../learning/study-subjects');
 // Ученик и родитель видят и повторяют слова своего ребёнка, преподаватель ещё и добавляет/правит
 const express = require('express');
 const { z } = require('zod');
-const { query } = require('../db');
+const { query, transaction } = require('../db');
 const { requireRole, canAccessStudent, accessibleStudentIds, requireOwn } = require('../middleware/auth');
 const { validateBody, asyncHandler } = require('../middleware/validate');
 const { addWords, review } = require('../services/vocab');
@@ -13,6 +13,17 @@ const { buildUpdate } = require('../utils');
 
 const router = express.Router();
 const tutorOnly = requireRole('tutor');
+
+async function personalWriter(user, studentId) {
+  const { rows } = await query('SELECT user_id FROM students WHERE id=$1', [studentId]);
+  return user.role === 'tutor' || Number(rows[0]?.user_id) === user.id;
+}
+
+async function ownsPersonalCard(user, card) {
+  if (user.role === 'tutor') return true;
+  return card.source === 'self' && (card.created_by === user.id ||
+    (card.created_by == null && await personalWriter(user, card.student_id)));
+}
 
 // Ученик из ?student_id= (у ученика/родителя по умолчанию — первый доступный)
 async function resolveStudent(req) {
@@ -40,12 +51,16 @@ router.get(
       [studentId,req.studySubject]
     );
     const today = (await query('SELECT CURRENT_DATE::text AS d')).rows[0].d;
+    const canManagePersonal = await personalWriter(req.user, studentId);
     res.json({
       student_id: studentId,
-      items,
+      can_manage_personal: canManagePersonal,
+      items: items.map(item => ({ ...item, can_edit_self: item.source === 'self' && canManagePersonal &&
+        (req.user.role === 'tutor' || item.created_by == null || item.created_by === req.user.id) })),
       stats: {
         total: items.length,
-        due: items.filter((i) => i.due_on <= today).length,
+        due: items.filter((i) => i.due_on <= today && (i.source !== 'self' || i.translation)).length,
+        pending_translation: items.filter(i => i.source === 'self' && !i.translation).length,
         learned: items.filter((i) => i.box >= 4).length,
         from_mistakes: items.filter((i) => i.source === 'mistake').length,
       },
@@ -64,6 +79,7 @@ router.get(
     const { rows } = await query(
       `SELECT id, term, translation, example, box, source FROM vocab_items
         WHERE student_id = $1 AND subject=$3 AND due_on <= CURRENT_DATE
+          AND (source <> 'self' OR NULLIF(trim(translation),'') IS NOT NULL)
         ORDER BY box, lapses DESC, due_on, random()
         LIMIT $2`,
       [studentId, limit,req.studySubject]
@@ -86,6 +102,7 @@ router.get(
       `SELECT v.id, v.term, v.translation, v.example, v.box, v.source
          FROM vocab_items v LEFT JOIN students s ON s.id = v.student_id
         WHERE v.student_id = $1 AND v.subject=$3
+          AND (v.source <> 'self' OR NULLIF(trim(v.translation),'') IS NOT NULL)
         ORDER BY (v.due_on <= CURRENT_DATE) DESC,
                  (v.source = 'mistake' AND v.box = 0) DESC,
                  (v.unit_id IS NOT NULL AND v.unit_id = s.course_unit_id) DESC,
@@ -179,6 +196,14 @@ const wordSchema = z
   })
   .strict();
 
+const personalWordSchema = wordSchema.extend({
+  context_note: z.string().trim().max(1200).nullable().optional(),
+  source_url: z.string().trim().max(2000).url().refine(value => {
+    const url = new URL(value);
+    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password;
+  }, 'Укажите обычную ссылку http или https без логина и пароля').nullable().optional(),
+}).strict();
+
 router.post(
   '/',
   tutorOnly,
@@ -194,21 +219,51 @@ router.post(
 // Ученик (или родитель) добавляет свои слова: вставкой списком
 router.post(
   '/mine',
-  validateBody(z.object({ student_id: z.number().int().positive(), items: z.array(wordSchema).min(1).max(300),subject:z.string().trim().min(1).max(255).optional() }).strict()),
+  validateBody(z.object({ student_id: z.number().int().positive(), items: z.array(personalWordSchema).min(1).max(300),subject:z.string().trim().min(1).max(255).optional() }).strict()),
   asyncHandler(async (req, res) => {
     if (!(await canAccessStudent(req.user, req.body.student_id))) return res.status(404).json({ error: 'Ученик не найден' });
-    const added = await addWords({ query }, req.body.student_id, req.body.items, req.user.role === 'tutor' ? 'tutor' : 'self',null,await studySubjects.resolve(req.body.student_id,req.user.tid,req.body.subject));
-    res.status(201).json({ added, total: req.body.items.length });
+    if (!(await personalWriter(req.user, req.body.student_id))) return res.status(403).json({error:'Свои слова добавляют из собственного учебного профиля'});
+    const subject = await studySubjects.resolve(req.body.student_id, req.user.tid, req.body.subject);
+    const added = await transaction(async client => {
+      let count = 0;
+      for (const word of req.body.items) {
+        const result = await client.query(`INSERT INTO vocab_items
+          (student_id,subject,term,translation,example,source,created_by,context_note,source_url)
+          VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
+          ON CONFLICT(student_id,subject,lower(term)) DO NOTHING RETURNING id`,
+        [req.body.student_id,subject,word.term.replace(/\s+/g,' '),word.translation||null,word.example||null,
+          req.user.role === 'tutor' ? 'tutor' : 'self',req.user.id,word.context_note||null,word.source_url||null]);
+        count += result.rowCount;
+      }
+      return count;
+    });
+    res.status(201).json({ added, total: req.body.items.length, skipped:req.body.items.length-added });
   })
 );
+
+router.patch('/mine/:id', validateBody(personalWordSchema.partial().refine(value => Object.keys(value).length > 0, 'Укажите изменения')),
+  asyncHandler(async (req, res) => {
+    const id = Number(req.params.id), current = (await query('SELECT * FROM vocab_items WHERE id=$1', [id])).rows[0];
+    if (!current || !(await canAccessStudent(req.user,current.student_id))) return res.status(404).json({error:'Слово не найдено'});
+    if (!(await ownsPersonalCard(req.user,current))) return res.status(403).json({error:'Изменять можно только собственные карточки'});
+    const data = {...req.body};
+    if (data.term) data.term = data.term.replace(/\s+/g,' ');
+    for (const key of ['translation','example','context_note','source_url']) if (key in data) data[key] = data[key] || null;
+    if (('term' in data && data.term !== current.term) || ('translation' in data && data.translation !== current.translation)) {
+      data.box = 0; data.due_on = (await query('SELECT CURRENT_DATE::text AS today')).rows[0].today;
+    }
+    const update = buildUpdate('vocab_items', id, data);
+    try { res.json((await query(update.text,update.values)).rows[0]); }
+    catch (error) { if (error.code === '23505') return res.status(409).json({error:'Такое слово уже есть в этом словаре'}); throw error; }
+  }));
 
 // Ученик может удалить слово, которое добавил сам
 router.delete(
   '/mine/:id',
   asyncHandler(async (req, res) => {
-    const { rows } = await query('SELECT student_id, source FROM vocab_items WHERE id = $1', [Number(req.params.id)]);
+    const { rows } = await query('SELECT student_id, source, created_by FROM vocab_items WHERE id = $1', [Number(req.params.id)]);
     if (!rows[0] || !(await canAccessStudent(req.user, rows[0].student_id))) return res.status(404).json({ error: 'Слово не найдено' });
-    if (req.user.role !== 'tutor' && rows[0].source !== 'self') return res.status(403).json({ error: 'Эту карточку добавил преподаватель, удалить его может только он' });
+    if (!(await ownsPersonalCard(req.user,rows[0]))) return res.status(403).json({ error: 'Удалять можно только собственные карточки' });
     await query('DELETE FROM vocab_items WHERE id = $1', [Number(req.params.id)]);
     res.json({ ok: true });
   })
@@ -224,6 +279,8 @@ router.patch(
         term: z.string().trim().min(1).max(200),
         translation: z.string().trim().max(300).nullable(),
         example: z.string().trim().max(1000).nullable(),
+        context_note: personalWordSchema.shape.context_note,
+        source_url: personalWordSchema.shape.source_url,
         reset: z.boolean(),
       })
       .partial()
