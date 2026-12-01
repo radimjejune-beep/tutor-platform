@@ -64,6 +64,7 @@ function Root() {
     if (path === '/' || path === '') return <Landing />;
     if (path === '/marketplace' || path.startsWith('/marketplace/courses/'))return <main className="commerce-public">{path==='/marketplace'?<CoursesMarketplace/>:<CoursePage slug={path.split('/')[3]}/>}</main>;
     if (path === '/shop') return <Shop />;
+    if(path.startsWith('/word-check')){window.location.hash='/login?return='+encodeURIComponent(path);return <Spinner/>;}
     return <Login />;
   }
   // Витрина уроков открывается и после входа (ссылка «Готовые уроки» в меню)

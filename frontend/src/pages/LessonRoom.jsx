@@ -96,6 +96,7 @@ export default function LessonRoom({ id }) {
         </div>
       </div>
 
+      {isTutor&&l.status==='scheduled'&&<p><Link className="btn btn-secondary" to={`/word-check/new?lesson=${l.id}`}>Проверить слова онлайн</Link></p>}
       <LessonRecap lesson={l} tutor={isTutor}/>
       {!isTutor && <div style={{ marginTop: 20 }}><WarmupBanner lesson={l} studentId={l.student_id} onDone={room.reload} /></div>}
 

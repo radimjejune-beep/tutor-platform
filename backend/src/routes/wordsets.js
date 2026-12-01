@@ -100,7 +100,7 @@ router.get(
   tutorOnly,
   asyncHandler(async (req, res) => {
     const { rows } = await query(
-      `SELECT ws.id, ws.title, ws.description, ws.for_all, ws.updated_at, jsonb_array_length(ws.words) AS word_count,
+      `SELECT ws.id, ws.title, ws.subject, ws.description, ws.for_all, ws.updated_at, jsonb_array_length(ws.words) AS word_count,
               COALESCE((SELECT array_agg(student_id ORDER BY student_id) FROM word_set_students WHERE set_id = ws.id), '{}') AS student_ids,
               (SELECT COUNT(DISTINCT student_id)::int FROM practice_log WHERE set_id = ws.id) AS learners,
               (SELECT MAX(created_at) FROM practice_log WHERE set_id = ws.id) AS last_practice

@@ -31,13 +31,13 @@ const side = (w, dir) => (dir === 'term' ? { q: w.translation, a: w.term, speakQ
 
 const LEVEL = ['Не изучено', 'Знакомо', 'Почти выучено', 'Выучено'];
 export function LevelDot({ level = 0 }) {
-  return <span className={`lvl lvl-${level}`} title={LEVEL[level]} aria-label={LEVEL[level]} />;
+  return <span role="img" className={`lvl lvl-${level}`} title={LEVEL[level]} aria-label={LEVEL[level]} />;
 }
 
 export default function Study({ words, subject, onFinish, startMode }) {
   const subj = useSubject(subject);
   const usable = useMemo(() => words.filter((w) => w.term && w.translation), [words]);
-  const [mode, setMode] = useState(startMode || null);
+  const [mode, setMode] = useState(startMode ? (usable.length===1&&!['cards','write'].includes(startMode)?'write':startMode) : null);
   const [dir, setDir] = useState('term'); // term: видишь перевод, пишешь слово; def: видишь слово, отвечаешь переводом
   const [onlyNew, setOnlyNew] = useState(false);
   const [only, setOnly] = useState(null); // повтор ошибок: список ключей
@@ -52,7 +52,7 @@ export default function Study({ words, subject, onFinish, startMode }) {
     let d = usable;
     if (keys) d = d.filter((w) => keys.includes(w.key));
     else if (onlyNew && notLearned.length) d = notLearned;
-    setOnly(keys); setResult(null); setMode(k);
+    setOnly(keys); setResult(null); setMode(d.length===1&&!['cards','write'].includes(k)?'write':k);
     setSession((x) => ({ n: (x?.n || 0) + 1, deck: shuffle(d) }));
     started.current = Date.now();
   };
@@ -70,8 +70,8 @@ export default function Study({ words, subject, onFinish, startMode }) {
     } else setResult((x) => ({ ...x, saving: false }));
   };
 
-  if (usable.length < 2) {
-    return <p className="muted">Для тренировки нужно хотя бы 2 {subj.isLang ? 'слова с переводом' : 'термина с определением'}.</p>;
+  if (!usable.length) {
+    return <p className="muted">Для тренировки добавьте {subj.isLang ? 'слово с переводом' : 'термин с определением'}.</p>;
   }
 
   // Меню режимов
@@ -79,7 +79,7 @@ export default function Study({ words, subject, onFinish, startMode }) {
     return (
       <div className="study">
         <div className="study-modes">
-          {MODES.map((m) => (
+          {MODES.filter(m=>usable.length>1||['cards','write'].includes(m.k)).map((m) => (
             <button key={m.k} type="button" className="study-mode" onClick={() => start(m.k)}>
               <Icon name={m.icon} size={22} />
               <span className="study-mode-title">{m.title}</span>

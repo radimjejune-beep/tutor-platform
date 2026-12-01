@@ -24,7 +24,7 @@ export function WordSetsList() {
           <h1 className="page-title">Наборы карточек</h1>
           <div className="lead">{subj.isLang ? 'Слова' : 'Термины'}, которые ученики учат сами, когда нет уроков: карточки, заучивание, письмо, подбор и тест. Вставьте список из Word, Excel или Quizlet.</div>
         </div>
-        <Link to="/wordsets/new" className="btn"><Icon name="plus" /> Новый набор</Link>
+        <div className="row wrap"><Link to="/word-check" className="btn btn-secondary">Проверить онлайн</Link><Link to="/wordsets/new" className="btn"><Icon name="plus" /> Новый набор</Link></div>
       </div>
       <section className="panel">
         {!list.length && (
@@ -165,6 +165,7 @@ function Editor({ set, students, onSaved }) {
         </div>
         <div className="row wrap">
           {filled.filter((r) => r.translation.trim()).length >= 2 && <button className="btn btn-secondary" onClick={() => setPreview(true)}><Icon name="play" /> Попробовать</button>}
+          {set&&<Link className="btn btn-secondary" to={`/word-check/new?set=${set.id}`}>Проверить онлайн</Link>}
           {set && <button className="btn btn-secondary" onClick={remove}><Icon name="trash" /> Удалить</button>}
         </div>
       </div>

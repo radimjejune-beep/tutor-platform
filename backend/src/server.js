@@ -138,6 +138,7 @@ protectedApi.use('/supplementary-courses', require('./routes/supplementary-cours
 protectedApi.use('/progress', require('./routes/progress'));
 protectedApi.use('/courses', require('./routes/courses'));
 protectedApi.use('/vocab', require('./routes/vocab'));
+protectedApi.use('/vocabulary-live', require('./routes/vocabulary-live'));
 protectedApi.use('/notifications', require('./routes/notifications'));
 protectedApi.use('/groups', require('./routes/groups'));
 protectedApi.use('/admin', require('./routes/admin'));

@@ -41,7 +41,7 @@ export default function Words({ student, isParent }) {
             {isParent ? `Наборы от преподавателя и ${subj.isLang ? 'слова' : 'термины'}, которые учит ${name}.` : `Учи в любое время: наборы от преподавателя, свои ${subj.isLang ? 'слова' : 'термины'} и повторение.`}
           </div>
         </div>
-        {canAdd&&<button className="btn" onClick={() => setAdding(true)}><Icon name="plus" /> {subj.isLang ? 'Добавить слово' : 'Добавить термин'}</button>}
+        <div className="row wrap"><Link className="btn btn-secondary" to="/word-check">Онлайн-проверка</Link>{canAdd&&<button className="btn" onClick={() => setAdding(true)}><Icon name="plus" /> {subj.isLang ? 'Добавить слово' : 'Добавить термин'}</button>}</div>
       </div>
 
       {session ? (

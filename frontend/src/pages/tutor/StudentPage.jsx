@@ -115,7 +115,7 @@ export default function StudentPage({ id, tab }) {
       <StudyArea student={s} tutor>{active=><>
       {tab === 'lessons' && <LessonsTab student={active} onChange={student.reload} />}
       {tab === 'course' && <><CourseTab student={active} onChange={student.reload} /><SupplementaryCourses key={active.id} student={active} tutor/></>}
-      {tab === 'words' && <WordsTab student={active} />}
+      {tab === 'words' && <><p><Link className="btn btn-secondary" to={`/word-check/new?student=${active.id}&subject=${encodeURIComponent(active.subject)}`}>Проверить слова онлайн</Link></p><WordsTab student={active} /></>}
       {tab === 'homework' && <HomeworkTab student={active} />}
       {(tab === 'progress' || tab === 'lessons') && <Recommendations studentId={active.id} tutor compact={tab === 'lessons'} />}
       {tab === 'coach' && <Coach key={active.id} student={active} tutor/>}

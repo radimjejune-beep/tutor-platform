@@ -153,6 +153,7 @@ export function GroupPage({ id }) {
         </div>
         <div className="row wrap">
           <button className="btn btn-secondary" onClick={() => setModal({ type: 'edit' })}><Icon name="edit" /> Группа</button>
+          <Link to={`/word-check/new?group=${g.id}`} className="btn btn-secondary">Проверить слова онлайн</Link>
           <Link to={`/homework/new?students=${[...memberIds].join(',')}`} className="btn btn-secondary">Задание группе</Link>
           <button className="btn" onClick={() => setModal({ type: 'lesson' })}><Icon name="plus" /> Занятие</button>
         </div>

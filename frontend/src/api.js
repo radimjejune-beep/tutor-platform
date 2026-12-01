@@ -1,3 +1,4 @@
+import {fetchJson} from './api-request.js';
 // api.js — все запросы к бэкенду в одном месте
 // Адрес бэкенда. Берётся из VITE_API_URL; если переменная пустая, с ошибкой
 // или указывает на localhost при открытии сайта из интернета, используем адрес бэкенда на RelaxDev.
@@ -35,23 +36,12 @@ async function request(method, path, body) {
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  let res;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30000);
+  let res,data;
   try {
-    res = await fetch(`${BASE}/api${path}`, {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      signal: controller.signal,
-    });
-  } catch (err) {
-    throw new ApiError(0, { error: err.name === 'AbortError' ? 'Сервер долго не отвечает. Попробуйте ещё раз' : `Нет связи с сервером (${BASE}). Проверьте интернет и попробуйте ещё раз` });
-  } finally {
-    clearTimeout(timeout);
+    ({res,data}=await fetchJson(`${BASE}/api${path}`,{method,headers,body:body!==undefined?JSON.stringify(body):undefined},path==='/auth/me'?12000:30000));
+  } catch(err) {
+    throw new ApiError(err.status||0,{error:err.status!==undefined?err.message:`Нет связи с сервером (${BASE}). Проверьте интернет и попробуйте ещё раз`});
   }
-
-  const data = await res.json().catch(() => ({}));
   if (res.status === 401 && path !== '/auth/login' && token && token === getToken()) onUnauthorized();
   if (!res.ok) throw new ApiError(res.status, data);
   return data;
@@ -64,6 +54,14 @@ const qs = (params) => {
 };
 
 export const api = {
+  wordQuizzes: student_id => request('GET',`/vocabulary-live${qs({student_id})}`),
+  wordQuizCode: code => request('GET',`/vocabulary-live/code/${encodeURIComponent(code)}`),
+  createWordQuiz: data => request('POST','/vocabulary-live',data),
+  wordQuiz: (id,student_id) => request('GET',`/vocabulary-live/${id}${qs({student_id})}`),
+  joinWordQuiz: (id,leaderboard) => request('POST',`/vocabulary-live/${id}/join`,{leaderboard}),
+  answerWordQuiz: (id,data) => request('POST',`/vocabulary-live/${id}/answer`,data),
+  advanceWordQuiz: (id,data) => request('POST',`/vocabulary-live/${id}/advance`,data),
+  acceptWordQuiz: (id,data) => request('POST',`/vocabulary-live/${id}/accept`,data),
   coursePosition:(id,data)=>request('PUT',`/marketplace/enrollments/${id}/position`,data),
   registerLearner:data=>request('POST','/auth/register-learner',data),
   coursePreview:(slug,mi,ui)=>request('GET',`/marketplace/public/courses/${encodeURIComponent(slug)}/preview/${mi}/${ui}`),

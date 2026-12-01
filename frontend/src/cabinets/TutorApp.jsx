@@ -1,3 +1,4 @@
+import {WordQuizBuilder,WordQuizList,WordQuizRoom} from '../pages/learning/WordQuiz';
 import Workout from '../pages/learning/Workout';
 import WritingReview from '../pages/learning/WritingReview';
 // cabinets/TutorApp.jsx — кабинет преподавателя (грузится отдельно, после входа)
@@ -62,7 +63,8 @@ export default function TutorApp({ path, params }) {
   const tutorNav = user.is_admin ? [...baseNav, { to: '/admin', label: 'Учителя', icon: 'shield', hideMobile: true, group: 'Учёт' }] : baseNav;
   if (terms.data?.pending && !user.is_admin) return <AcceptPlatformTerms docs={terms.data.docs} onDone={terms.reload} />;
   let page;
-  if (parts.length === 0) page = <TutorDashboard />;
+  if(parts[0]==='word-check')page=parts[1]==='new'?<WordQuizBuilder key={params.toString()} params={params}/>:parts[1]?<WordQuizRoom key={parts[1]} id={Number(parts[1])}/>:<WordQuizList/>;
+  else if (parts.length === 0) page = <TutorDashboard />;
   else if(parts[0]==='learn-course'&&parts[1])page=<CoursePlayer key={parts[1]} id={Number(parts[1])}/>;
   else if(parts[0]==='marketplace'&&parts[1]==='mine')page=<CourseMine/>;
   else if(parts[0]==='marketplace'&&parts[1]==='author')page=<MyCoursesAuthor id={parts[2]?Number(parts[2]):undefined}/>;

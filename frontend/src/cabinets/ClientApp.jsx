@@ -1,3 +1,4 @@
+import {WordQuizList,WordQuizRoom,WordQuizNotice} from '../pages/learning/WordQuiz';
 import Workout from '../pages/learning/Workout';
 import WritingReview from '../pages/learning/WritingReview';
 import {cloneElement,Fragment} from 'react';
@@ -90,7 +91,8 @@ function ClientCabinet({ path }) {
 
   const clientNav = CLIENT_NAV.map((n) => (n.to === '/words' ? { ...n, label: subjectInfo(child.subject || user.subject).vocabTitle } : n));
   let page;
-  if (parts.length === 0) page = <ClientHome {...props} />;
+  if(parts[0]==='word-check')page=parts[1]?<WordQuizRoom key={parts[1]+':'+child.id} id={Number(parts[1])} {...props}/>:<WordQuizList {...props}/>;
+  else if (parts.length === 0) page = <ClientHome {...props} />;
   else if(path==='/marketplace')page=<CoursesMarketplace/>;
   else if(parts[0]==='marketplace'&&parts[1]==='courses')page=<CoursePage slug={parts[2]}/>;
   else if(path==='/purchases'&&(user.role==='parent'||students.some(s=>s.category==='adult')))page=<><h1 className="page-title">Покупки</h1><BillingHistory/></>;
@@ -126,6 +128,7 @@ function ClientCabinet({ path }) {
   return (
     <Shell nav={clientNav} path={path} counts={counts}>
       <SandboxBackBar />
+      {user.role==='student'&&parts[0]!=='word-check'&&<WordQuizNotice student={child}/>}
       {students.length > 1 && (
         <div className="row wrap" style={{ marginBottom: 22 }} role="tablist" aria-label="Профиль семьи">
           {students.map((s) => (
@@ -142,7 +145,7 @@ function ClientCabinet({ path }) {
         </div>
       )}
       {switchError&&<div className="alert" role="alert">{switchError}</div>}
-      <StudyArea key={child.id} student={child}>{active=>page?.type===Fragment?page:cloneElement(page,{student:active,key:`${child.id}:${active.subject}:${path}`})}</StudyArea>
+      {parts[0]==='word-check'?page:<StudyArea key={child.id} student={child}>{active=>page?.type===Fragment?page:cloneElement(page,{student:active,key:`${child.id}:${active.subject}:${path}`})}</StudyArea>}
     </Shell>
   );
 }

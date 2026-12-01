@@ -67,7 +67,7 @@ export function AuthProvider({ children }) {
   };
 
   setDraftUser(session?.user?.id); // черновики форм хранятся отдельно для каждого пользователя
-  if (session === undefined && error) return <main className="page"><ErrorBox error={error} onRetry={() => refresh().catch(() => {})} /><button type="button" className="btn btn-secondary" onClick={logout}>На страницу входа</button></main>;
+  if (session === undefined && error) return <main className="page"><ErrorBox error={error} onRetry={() => refresh().catch(() => {})} /><p><a href="/connection-check.html" target="_blank" rel="noreferrer">Проверить соединение с сайтом и сервером</a></p><button type="button" className="btn btn-secondary" onClick={logout}>На страницу входа</button></main>;
   return (
     <AuthContext.Provider key={String(session?.user?.id||'anonymous')+':'+(session?.user?.role||'guest')} value={{ session, user: session?.user, students: session?.students || [], login, register, logout, refresh, switchProfile }}>
       {children}
