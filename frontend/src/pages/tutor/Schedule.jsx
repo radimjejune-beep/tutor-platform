@@ -1,3 +1,4 @@
+import SmartSelect from '../../components/SmartSelect.jsx';
 // pages/tutor/Schedule.jsx — расписание по неделям
 import { useState } from 'react';
 import { api } from '../../api';
@@ -79,7 +80,7 @@ export default function TutorSchedule() {
         </div>
       </div>
 
-      <label className="field" style={{maxWidth:300,marginBottom:18}}>Направление в расписании<select className="select" value={direction} onChange={e=>setDirection(e.target.value)}><option value="">Все направления</option>{[...new Set((lessons.data||[]).map(l=>l.subject).filter(Boolean))].map(subject=><option key={subject}>{subject}</option>)}</select></label>
+      <label className="field" style={{maxWidth:300,marginBottom:18}}>Направление в расписании<SmartSelect className="select" value={direction} onChange={e=>setDirection(e.target.value)}><option value="">Все направления</option>{[...new Set((lessons.data||[]).map(l=>l.subject).filter(Boolean))].map(subject=><option key={subject}>{subject}</option>)}</SmartSelect></label>
       {view === 'week' && lessons.data && (
         <section className="panel week-panel">
           <WeekGrid from={from} lessons={active} onOpen={openBlock} onMove={move}

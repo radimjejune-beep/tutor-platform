@@ -1,3 +1,4 @@
+import SmartSelect from '../../components/SmartSelect.jsx';
 import MaterialTray,{useMaterialTray} from '../../components/MaterialTray';
 import MaterialPreview from '../../components/MaterialPreview';
 import {readWorkspace,saveWorkspace,finishWorkspaceScroll} from '../../workspace-state';
@@ -51,24 +52,24 @@ function Filters({ f, setF, facets }) {
         </button>
       )}
       <details className="library-advanced" open={Boolean(f.subject||f.exam||f.tag)}><summary>Фильтры</summary><div className="library-advanced-fields">      {facets.subjects.length > 1 && (
-        <select className="select" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} aria-label="Предмет">
+        <SmartSelect className="select" value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} aria-label="Предмет">
           <option value="">Все предметы</option>
           {facets.subjects.map((s) => <option key={s}>{s}</option>)}
-        </select>
+        </SmartSelect>
       )}
-      <select className="select" value={f.exam} onChange={(e) => setF({ ...f, exam: e.target.value, exam_task: '' })} aria-label="Экзамен">
+      <SmartSelect className="select" value={f.exam} onChange={(e) => setF({ ...f, exam: e.target.value, exam_task: '' })} aria-label="Экзамен">
         <option value="">Любой экзамен</option>
         <option>ОГЭ</option><option>ЕГЭ</option><option>ВПР</option>
-      </select>
+      </SmartSelect>
       {f.exam && (
         <input className="input" type="number" min={1} max={50} placeholder="№ задания" value={f.exam_task}
           onChange={(e) => setF({ ...f, exam_task: e.target.value })} style={{ maxWidth: 130 }} />
       )}
       {facets.tags.length > 0 && (
-        <select className="select" value={f.tag} onChange={(e) => setF({ ...f, tag: e.target.value })} aria-label="Тег">
+        <SmartSelect className="select" value={f.tag} onChange={(e) => setF({ ...f, tag: e.target.value })} aria-label="Тег">
           <option value="">Все теги</option>
           {facets.tags.map((t) => <option key={t} value={t}>#{t}</option>)}
-        </select>
+        </SmartSelect>
       )}</div></details>{(f.q||f.fav||f.subject||f.exam||f.tag)&&<button className="btn btn-quiet btn-sm" type="button" onClick={()=>setF({...f,q:'',subject:'',exam:'',exam_task:'',tag:'',fav:false})}>Сбросить фильтры</button>}
     </div>
   );
@@ -191,7 +192,7 @@ export function LibraryPage({ kind = 'all' }) {
         </div>
       )}
 
-      {!isBooks&&<div className="library-results-toolbar"><span className="small muted" role="status">Найдено материалов: {rows.length}</span><label className="field">Порядок<select className="select" aria-label="Порядок материалов" value={sort} onChange={e=>{setSort(e.target.value);setPage(1);}}><option value="recent">Недавно изменённые</option><option value="title">По названию</option><option value="favorite">Избранное сначала</option></select></label></div>}
+      {!isBooks&&<div className="library-results-toolbar"><span className="small muted" role="status">Найдено материалов: {rows.length}</span><label className="field">Порядок<SmartSelect className="select" aria-label="Порядок материалов" value={sort} onChange={e=>{setSort(e.target.value);setPage(1);}}><option value="recent">Недавно изменённые</option><option value="title">По названию</option><option value="favorite">Избранное сначала</option></SmartSelect></label></div>}
       {!isBooks && <section className="panel library-result-list" aria-busy={list.loading}>
         {list.loading && <Spinner />}
         {list.error && <ErrorBox error={list.error} onRetry={list.reload} />}
@@ -480,9 +481,9 @@ function EditorForm({ item, presetKind, presetFolder, folders, facets, reload })
             {folders.length > 0 && <FolderSelect folders={folders} value={f.folder_id} onChange={(v) => setF({ ...f, folder_id: v })} />}
             <details className="editor-extra"><summary>Экзамен, теги и заметки</summary><div className="form">            <div className="form-row" style={{ gap: 10 }}>
               <Field label="Экзамен">
-                <select className="select" value={f.exam} onChange={(e) => setF({ ...f, exam: e.target.value })}>
+                <SmartSelect className="select" value={f.exam} onChange={(e) => setF({ ...f, exam: e.target.value })}>
                   <option value="">Нет</option><option>ОГЭ</option><option>ЕГЭ</option><option>ВПР</option>
-                </select>
+                </SmartSelect>
               </Field>
               <Field label="№ задания">
                 <input className="input" type="number" min={1} max={50} disabled={!f.exam} value={f.exam_task} onChange={(e) => setF({ ...f, exam_task: e.target.value })} />

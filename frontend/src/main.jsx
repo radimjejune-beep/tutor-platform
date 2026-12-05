@@ -6,7 +6,9 @@ import './premium.css';
 import './self-study.css';
 import './navigation-workspace.css';
 import './learning-workspace.css';
+import './refined-workspace.css';
 import { isAssetLoadError, reloadForNewVersion } from './version-recovery';
+import { installUpdateCheck } from './update-check.js';
 
 // После обновления сайта открытая вкладка может просить старые файлы, которых уже нет, и показывать белый экран.
 // Тогда один раз перезагружаем страницу: подтянется новая версия. Защита от зацикливания: не чаще раза в минуту.
@@ -35,24 +37,8 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Хостинг не запрещает браузеру кэшировать index.html, поэтому после выхода новой версии
-// у человека может открываться старая. Раз в 5 минут и при возврате на вкладку сверяем файл сборки
-// с сервером; если вышла новая версия, перезагружаем страницу при следующем переходе по разделам.
-(() => {
-  const current = () => (document.querySelector('script[type="module"][src*="/assets/index-"]')?.getAttribute('src') || '').split('/').pop();
-  let outdated = false;
-  const check = async () => {
-    try {
-      const html = await fetch(`/?v=${Date.now()}`, { cache: 'no-store' }).then((r) => r.text());
-      const latest = (html.match(/assets\/(index-[\w-]+\.js)/) || [])[1];
-      if (latest && current() && latest !== current()) outdated = true;
-    } catch { /* нет сети: проверим позже */ }
-  };
-  setInterval(check, 5 * 60 * 1000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
-  setTimeout(check, 30 * 1000);
-  window.addEventListener('hashchange', () => { if (outdated) reloadForNewVersion(); });
-})();
+// Проверка версии ограничена по времени, не дублируется и не следует на другой домен.
+installUpdateCheck(reloadForNewVersion);
 
 // Стрелки перемещают фокус между существующими вкладками; порядок меню не меняется.
 document.addEventListener('keydown', e => {

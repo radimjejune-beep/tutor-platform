@@ -4,6 +4,7 @@ import { BRAND } from './config';
 import { createContext, Fragment, useContext, useLayoutEffect, useState, useEffect } from 'react';
 import { Icon, Link, goBack, navigate } from './ui';
 import NotificationBell from './components/Notifications';
+import NotificationCenter from './components/NotificationCenter.jsx';
 import CommandPalette, { usePaletteHotkey } from './components/CommandPalette';
 import { Breadcrumbs } from './components/Breadcrumbs';
 import { navHistory } from './components/NavigationHistory';
@@ -101,7 +102,7 @@ function BackBar({ path, hidden }) {
   return <BackButton to={parent}>Назад</BackButton>;
 }
 
-export function Shell({ nav, path, counts = {}, children }) {
+export function Shell({ nav, path, counts = {}, children, contextLabel }) {
   const { user, logout } = useAuth();
   const [palette, setPalette] = useState(false);
   const [ownBack, setOwnBack] = useState(false);
@@ -118,7 +119,7 @@ export function Shell({ nav, path, counts = {}, children }) {
   };
 
   return (
-    <div className="shell">
+    <NotificationCenter path={path}><div className="shell">
       <a className="skip-link" href="#workspace-content" onClick={e=>{e.preventDefault();document.getElementById('workspace-content')?.focus();}}>Перейти к содержимому</a>
       <aside className="sidebar">
         <div className="brand"><Link to="/" className="brand-lockup" aria-label="Lessonfold — главная кабинета"><img className="brand-symbol" src="/icon.svg" alt=""/><span className="brand-name">{BRAND.name}</span></Link></div>
@@ -186,7 +187,7 @@ export function Shell({ nav, path, counts = {}, children }) {
 
       <div className="main">
         <header className="topbar">
-          <div className="workspace-heading"><b>{nav.find(n=>n.to===activeTo)?.label||'Lessonfold'}</b><span className="workspace-role">{ROLE_LABEL[user.role]}</span></div>
+          <div className="workspace-heading"><b>{nav.find(n=>n.to===activeTo)?.label||'Lessonfold'}</b><span className="workspace-role" title={contextLabel||ROLE_LABEL[user.role]}>{contextLabel||ROLE_LABEL[user.role]}</span></div>
           <Link to="/" className="brand-name" aria-label="Lessonfold — главная кабинета"><img className="brand-symbol" src="/icon.svg" alt=""/>{BRAND.name}</Link>
           <div className="row" style={{ gap: 2 }}>
             <button className="icon-btn" onClick={() => setPalette(true)} aria-label="Поиск"><Icon name="search" size={20} /></button>
@@ -227,7 +228,7 @@ export function Shell({ nav, path, counts = {}, children }) {
           </Link>
         </nav>
       </div>
-    </div>
+    </div></NotificationCenter>
   );
 }
 

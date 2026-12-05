@@ -4,16 +4,22 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createApiProxy } from './api-proxy.mjs';
 const types = { '.html':'text/html; charset=utf-8', '.js':'application/javascript; charset=utf-8', '.mjs':'application/javascript; charset=utf-8', '.css':'text/css; charset=utf-8', '.json':'application/json', '.webmanifest':'application/manifest+json', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.ico':'image/x-icon', '.woff':'font/woff', '.woff2':'font/woff2', '.ttf':'font/ttf', '.pdf':'application/pdf', '.txt':'text/plain; charset=utf-8' };
-export function staticServer(root = fileURLToPath(new URL('../dist/', import.meta.url))) {
+export function staticServer(root = fileURLToPath(new URL('../dist/', import.meta.url)), { api = {} } = {}) {
   root = resolve(root);
+  const proxy = createApiProxy(api);
   return createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
-    if (!['GET','HEAD'].includes(req.method)) { res.writeHead(405, { Allow:'GET, HEAD' }); res.end(); return; }
-    let pathname;
-    try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
+    let pathname, requestUrl;
+    try { requestUrl = new URL(req.url, 'http://localhost'); pathname = decodeURIComponent(requestUrl.pathname); }
     catch { res.writeHead(400); res.end(); return; }
+    if (pathname === '/api' || pathname.startsWith('/api/')) {
+      if (pathname.includes('\\') || pathname.includes('\0') || /%(?:2f|5c|00)/i.test(requestUrl.pathname)) { res.writeHead(400); res.end(); return; }
+      proxy(req, res, requestUrl.pathname + requestUrl.search); return;
+    }
+    if (!['GET','HEAD'].includes(req.method)) { res.writeHead(405, { Allow:'GET, HEAD' }); res.end(); return; }
     if (pathname === '/healthz') { res.writeHead(200, {'Content-Type':'text/plain'}); res.end(req.method === 'HEAD' ? '' : 'ok'); return; }
     let file = resolve(root, '.' + pathname);
     if (pathname.includes('\0') || pathname.includes('\\') || file !== root && !file.startsWith(root + sep) || pathname.split('/').some(p => p.startsWith('.') && p !== '')) {

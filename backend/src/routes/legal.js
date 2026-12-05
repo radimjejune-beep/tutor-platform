@@ -10,17 +10,24 @@ const KINDS = ['offer', 'privacy', 'consent_adult', 'consent_parent'];
 
 // У каждого репетитора свои документы. При первом обращении кладём ему черновики (версия 1)
 const seeded = new Set();
+const seeding = new Map();
 async function ensureDefaults(tutorId) {
   if (seeded.has(tutorId)) return;
+  if(seeding.has(tutorId))return seeding.get(tutorId);
+  const task=(async()=>{
   for (const kind of KINDS) {
     await query(
       `INSERT INTO legal_documents (kind, version, title, body, tutor_id)
        SELECT $1::varchar, 1, $2::varchar, $3::text, $4::int
-        WHERE NOT EXISTS (SELECT 1 FROM legal_documents WHERE kind = $1::varchar AND tutor_id = $4::int)`,
+        WHERE NOT EXISTS (SELECT 1 FROM legal_documents WHERE kind = $1::varchar AND tutor_id = $4::int)
+       ON CONFLICT (tutor_id,kind,version) DO NOTHING`,
       [kind, DEFAULTS[kind].title, DEFAULTS[kind].body, tutorId]
     );
   }
   seeded.add(tutorId);
+  })();
+  seeding.set(tutorId,task);
+  try{await task;}finally{if(seeding.get(tutorId)===task)seeding.delete(tutorId);}
 }
 
 // Текущие (последние) версии документов репетитора
@@ -190,13 +197,16 @@ protectedRouter.put(
     const { kind } = req.params;
     if (!KINDS.includes(kind)) return res.status(404).json({ error: 'Документ не найден' });
     await ensureDefaults(req.user.id);
-    const { rows } = await query(
+    const { rows } = await transaction(async db=>{
+      await db.query('SELECT pg_advisory_xact_lock(934223,$1)',[req.user.id]);
+      return db.query(
       `INSERT INTO legal_documents (kind, version, title, body, tutor_id)
        SELECT $1::varchar, COALESCE(MAX(version), 0) + 1, $2::varchar, $3::text, $4::int
          FROM legal_documents WHERE kind = $1::varchar AND tutor_id = $4::int
        RETURNING id, kind, version, title, published_at`,
       [kind, req.body.title, req.body.body, req.user.id]
-    );
+      );
+    });
     console.log(`📝 Документ ${kind}: версия ${rows[0].version}`);
     res.json(rows[0]);
   })

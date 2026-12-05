@@ -12,7 +12,7 @@ async function serve(t, server) {
   t.after(() => new Promise(resolve => server.close(resolve)));
   return `http://127.0.0.1:${server.address().port}`;
 }
-const html = '<script type="module" src="/assets/index-12345678.js"></script><link rel="stylesheet" href="/assets/index-12345678.css">';
+const html = '<meta name="lessonfold-api-mode" content="same-origin"><script type="module" src="/assets/index-12345678.js"></script><link rel="stylesheet" href="/assets/index-12345678.css">';
 
 test('deployment check accepts fresh HTML, correctly typed immutable assets and genuine 404s', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'lf-deployment-'));
@@ -21,9 +21,10 @@ test('deployment check accepts fresh HTML, correctly typed immutable assets and 
   await writeFile(join(directory, 'index.html'), html);
   await writeFile(join(directory, 'assets/index-12345678.js'), 'export {};');
   await writeFile(join(directory, 'assets/index-12345678.css'), 'body{}');
-  const result = await checkDeployment(await serve(t, staticServer(directory)));
+  const api=await serve(t,createServer((req,res)=>{res.writeHead(req.url==='/api/health'?200:401,{'Content-Type':'application/json'});res.end(JSON.stringify(req.url==='/api/health'?{ok:true}:{error:'Требуется вход'}));}));
+  const result = await checkDeployment(await serve(t, staticServer(directory,{api:{target:api}})));
   assert.equal(result.ok, true);
-  assert.equal(result.checks.length, 6);
+  assert.equal(result.checks.length, 9);
 });
 
 test('deployment check rejects HTML fallback for absent assets and missing cache policy', async t => {

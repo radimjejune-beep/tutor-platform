@@ -114,7 +114,8 @@ export function useLoad(fn, deps = []) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
-  return { ...state, reload: () => load(true) };
+  const reload=useCallback(()=>load(true),[load]);
+  return { ...state, reload };
 }
 
 /* ============================================================
@@ -325,7 +326,7 @@ const PATHS = {
   list: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
 };
 
-export function Icon({ name, size }) {
+export function Icon({ name, size = 18 }) {
   return (
     <svg
       viewBox="0 0 24 24"

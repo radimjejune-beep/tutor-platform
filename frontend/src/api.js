@@ -4,7 +4,7 @@ import {fetchJson} from './api-request.js';
 // или указывает на localhost при открытии сайта из интернета, используем адрес бэкенда на RelaxDev.
 // На своём домене lessonfold.ru бэкенд живёт на api.lessonfold.ru, на адресе RelaxDev остаётся прежний
 import { resolveApiBase } from './api-config';
-export const API_BASE = resolveApiBase(import.meta.env.VITE_API_URL, typeof location === 'undefined' ? '' : location.hostname);
+export const API_BASE = resolveApiBase(import.meta.env.VITE_API_URL, typeof location === 'undefined' ? '' : location.hostname, import.meta.env.VITE_API_TRANSPORT, typeof location === 'undefined' ? '' : location.origin);
 const BASE = API_BASE;
 const TOKEN_KEY = 'tp_token';
 

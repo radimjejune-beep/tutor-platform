@@ -19,6 +19,7 @@ export async function checkDeployment(base, fetchImpl = fetch) {
   checks.push({ name: 'HTML', ...html, text: undefined, ok: html.status === 200 && /text\/html/i.test(html.type) && /\bno-store\b/i.test(html.cache) });
   const assets = [...new Set([...html.text.matchAll(/(?:src|href)=["'](\/assets\/[^"']+\.(?:js|css))["']/g)].map(match => match[1]))];
   checks.push({ name: 'Ссылки на JS и CSS', ok: assets.some(path => path.endsWith('.js')) && assets.some(path => path.endsWith('.css')) });
+  checks.push({name:'Запросы кабинета через адрес сайта',ok:/<meta\b[^>]*name=["']lessonfold-api-mode["'][^>]*content=["']same-origin["']/i.test(html.text)});
   for (const path of assets) {
     const asset = await get(path);
     const mime = path.endsWith('.css') ? /text\/css/i : /(?:application|text)\/javascript/i;
@@ -27,6 +28,10 @@ export async function checkDeployment(base, fetchImpl = fetch) {
   for (const extension of ['js', 'css']) {
     const missing = await get(`/assets/lessonfold-check-missing-${randomUUID()}.${extension}`);
     checks.push({ name: `Отсутствующий ${extension.toUpperCase()}`, ...missing, text: undefined, ok: missing.status === 404 && !/text\/html/i.test(missing.type) && /\bno-store\b/i.test(missing.cache) });
+  }
+  for(const [path,status] of [['/api/health',200],['/api/auth/me',401]]){
+    const result=await get(path,'GET');let data;try{data=JSON.parse(result.text);}catch{}
+    checks.push({name:path.endsWith('health')?'API через сайт':'Отказ API без входа',...result,text:undefined,ok:result.status===status&&/application\/json/i.test(result.type)&&(status===200?data?.ok===true:typeof data?.error==='string')});
   }
   return { base: origin.href, ok: checks.every(check => check.ok), checks };
 }

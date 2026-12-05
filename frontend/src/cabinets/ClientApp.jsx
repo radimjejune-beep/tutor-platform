@@ -9,7 +9,7 @@ import {BillingHistory} from '../components/Checkout';
 // cabinets/ClientApp.jsx — кабинет ученика и родителя (грузится отдельно, после входа)
 import { ClientMethod } from '../pages/Method';
 import { SandboxBackBar } from '../components/Sandbox';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth';
 import { api } from '../api';
 import { Shell, TUTOR_NAV, CLIENT_NAV, MoreMenu } from '../Shell';
@@ -55,16 +55,29 @@ function ClientCabinet({ path }) {
   const { students, user, switchProfile } = useAuth();
   const [childId, setChildId] = useState(()=>{let saved;try{saved=Number(sessionStorage.getItem(`lf-profile:${user.id}`));}catch{}const chosen=students.find(s=>s.id===saved&&Boolean(s.is_self)===(user.context==='self'));return chosen?.id||(user.context==='self'?students.find(s=>s.is_self):students.find(s=>!s.is_self))?.id||students[0]?.id;});
   const [switching,setSwitching]=useState(false),[switchError,setSwitchError]=useState('');
-  const choose=async s=>{try{sessionStorage.setItem(`lf-profile:${user.id}`,String(s.id));}catch{}setSwitchError('');setSwitching(true);try{if(user.role==='parent'||user.account_role==='parent')await switchProfile(s.is_self?'self':'parent');setChildId(s.id);navigate('/');}catch(e){setSwitchError(e.message);}finally{setSwitching(false);}};
+  const switchPending=useRef(false);
+  const choose=async s=>{
+    if(switchPending.current||s.id===childId)return;
+    const key=`lf-profile:${user.id}`;let previous;try{previous=sessionStorage.getItem(key);sessionStorage.setItem(key,String(s.id));}catch{}
+    switchPending.current=true;setSwitchError('');setSwitching(true);
+    try{
+      const family=user.role==='parent'||user.account_role==='parent',nextMode=s.is_self?'self':'parent',currentMode=user.context==='self'?'self':'parent';
+      if(family&&nextMode!==currentMode)await switchProfile(nextMode);
+      setChildId(s.id);navigate('/');
+    }catch(e){try{if(previous===null||previous===undefined)sessionStorage.removeItem(key);else sessionStorage.setItem(key,previous);}catch{}setSwitchError(e.message);}
+    finally{switchPending.current=false;setSwitching(false);}
+  };
   const [counts, setCounts] = useState({});
   const parts = path.split('/').filter(Boolean);
 
   useEffect(() => {
     if (!childId) return;
+    let current=true;setCounts({});
     Promise.all([
       api.homework({ student_id: childId, status: 'assigned' }).catch(() => []),
       api.vocab(childId).catch(() => null),
-    ]).then(([list, vocab]) => setCounts({ homework: list.length, words: vocab?.stats.due || 0 }));
+    ]).then(([list, vocab]) => {if(current)setCounts({ homework: list.length, words: vocab?.stats.due || 0 });});
+    return()=>{current=false;};
   }, [path, childId]);
 
   if (!students.length && (path.startsWith('/marketplace')||path.startsWith('/learn-course')||path==='/purchases')) {
@@ -126,24 +139,10 @@ function ClientCabinet({ path }) {
   else page = <NotFound />;
 
   return (
-    <Shell nav={clientNav} path={path} counts={counts}>
+    <Shell nav={clientNav} path={path} counts={counts} contextLabel={props.isParent?'Родитель · '+child.full_name:child.is_self?'Моё обучение':'Ученик · '+child.full_name}>
       <SandboxBackBar />
+      <section className="family-workspace" aria-label="Активный учебный профиль"><div><span className="meta-label">{props.isParent?'Вы вошли как родитель':child.is_self?'Личный учебный профиль':'Кабинет ученика'}</span><p className="family-context-title">{props.isParent?'Вы смотрите обучение: '+child.full_name:child.is_self?'Моё обучение':child.full_name}</p><p>{props.isParent?'Ответы на задания отправляет ученик из своего аккаунта. Здесь доступны результаты и обратная связь.':child.is_self?'Ваши задания и результаты хранятся отдельно от обучения детей.':'Здесь ваши занятия, задания и прогресс.'}</p></div>{students.length>1&&<div className="family-workspace-actions" role="group" aria-label="Выбрать учебный профиль">{students.map(s=><button key={s.id} type="button" className={`btn btn-sm ${s.id===child.id?'':'btn-secondary'}`} aria-pressed={s.id===child.id} disabled={switching} onClick={()=>choose(s)}>{s.is_self?'Моё обучение':'Ребёнок · '+s.full_name}</button>)}</div>}</section>
       {user.role==='student'&&parts[0]!=='word-check'&&<WordQuizNotice student={child}/>}
-      {students.length > 1 && (
-        <div className="row wrap" style={{ marginBottom: 22 }} role="tablist" aria-label="Профиль семьи">
-          {students.map((s) => (
-            <button
-              key={s.id}
-              role="tab"
-              aria-selected={s.id === child.id}
-              className={`btn btn-sm ${s.id === child.id ? '' : 'btn-secondary'}`}
-              onClick={() => choose(s)}
-            >
-              {s.is_self?'Моё обучение':s.full_name}
-            </button>
-          ))}
-        </div>
-      )}
       {switchError&&<div className="alert" role="alert">{switchError}</div>}
       {parts[0]==='word-check'?page:<StudyArea key={child.id} student={child}>{active=>page?.type===Fragment?page:cloneElement(page,{student:active,key:`${child.id}:${active.subject}:${path}`})}</StudyArea>}
     </Shell>

@@ -1,3 +1,4 @@
+import SmartSelect from '../../components/SmartSelect.jsx';
 import MaterialTray,{TrayButton} from '../../components/MaterialTray';
 import {finishWorkspaceScroll,readWorkspace,saveWorkspace} from '../../workspace-state';
 import {BankSearch,BankSearchResults,BankUseActions,useDesktopBank,BankPreview as Preview} from '../../components/BankTools';
@@ -64,9 +65,9 @@ export default function BankPage({ book, unit, params = new URLSearchParams() })
       </div>
 
       <section className="bank-collection" aria-label="Выбор сборника">
-        <Field label="Сборник заданий"><select className="select" aria-label="Сборник заданий" value={b.id} onChange={e=>{setUnitQuery('');navigate(`/bank/${e.target.value}`);}}>
+        <Field label="Сборник заданий"><SmartSelect className="select" aria-label="Сборник заданий" value={b.id} onChange={e=>{setUnitQuery('');navigate(`/bank/${e.target.value}`);}}>
           {[['Учебники и тематические наборы',books.data.filter(x=>!x.grammar)],['Грамматика по темам',books.data.filter(x=>x.grammar)]].filter(([,list])=>list.length).map(([title,list])=><optgroup label={title} key={title}>{list.map(x=><option key={x.id} value={x.id}>{x.short} · {x.total} заданий</option>)}</optgroup>)}
-        </select></Field>
+        </SmartSelect></Field>
         <div className="bank-collection-total"><b>{b.total}</b> заданий в сборнике</div>
         {totalWords>0&&<Link className="btn btn-secondary btn-sm" to={`/bank/${b.id}/words`}><Icon name="cards" size={16}/>{L.vocabShort} · {totalWords}</Link>}
       </section>
@@ -198,21 +199,21 @@ function ShareModal({ books, book, unit, onClose, onDone }) {
       <form className="form" onSubmit={save.submit}>
         {lib.loading ? <Spinner /> : (
           <Field label="Задание из вашей библиотеки" hint="Задачи, упражнения и теория без прикреплённых файлов">
-            <select className="input" value={f.item} onChange={(e) => setF({ ...f, item: e.target.value })}>
+            <SmartSelect className="input" value={f.item} onChange={(e) => setF({ ...f, item: e.target.value })}>
               <option value="">Выберите</option>
               {items.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
-            </select>
+            </SmartSelect>
           </Field>
         )}
         <Field label="Учебник">
-          <select className="input" value={f.book} onChange={(e) => setF({ ...f, book: e.target.value, unit: books.find((x) => x.id === e.target.value).units[0].code })}>
+          <SmartSelect className="input" value={f.book} onChange={(e) => setF({ ...f, book: e.target.value, unit: books.find((x) => x.id === e.target.value).units[0].code })}>
             {books.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
-          </select>
+          </SmartSelect>
         </Field>
         <Field label={labels(b).Unit}>
-          <select className="input" value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })}>
+          <SmartSelect className="input" value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })}>
             {b.units.map((x) => <option key={x.code} value={x.code}>{x.code}. {x.title}</option>)}
-          </select>
+          </SmartSelect>
         </Field>
         <label className="check" style={{ alignItems: 'flex-start' }}>
           <input type="checkbox" checked={f.own} onChange={(e) => setF({ ...f, own: e.target.checked })} />

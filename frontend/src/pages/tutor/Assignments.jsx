@@ -1,4 +1,6 @@
+import SmartSelect from '../../components/SmartSelect.jsx';
 import {reviewDestination} from '../../learning-flow.js';
+import {homeworkStarter,appendStarter,dateAfter} from '../../teacher-assistance.js';
 import {assignmentDraftKey,assignmentPresetItems} from '../../assignment-draft.js';
 import {StartWritingReview,WritingInbox} from '../learning/WritingReview';
 import {HomeworkRecap,LessonRecap} from '../../components/LessonRecap';
@@ -70,7 +72,7 @@ export function AssignmentsList() {
  const reset=()=>{setSearch('');setStudent('all');setSection('all');setSubjectFilter('all');setView('active');};
  return <><header className="page-head"><div><h1 className="page-title">Задания</h1><p className="lead">{toCheck?`Работ на проверку: ${toCheck}`:'Новых работ на проверку нет'}. Текущая работа отдельно от истории.</p></div><Link className="btn" to="/homework/new"><Icon name="plus"/>Выдать задание</Link></header><LearningTabs active="homework"/>
  <div className="assignment-views" role="group" aria-label="Рабочие списки заданий">{[['active','В работе'],['review','На проверку'],['history','Завершённые'],['archive','Архив']].map(([v,label])=><button key={v} className={`btn ${view===v?'':'btn-secondary'}`} aria-pressed={view===v} onClick={()=>setView(v)}>{label}<span className="badge">{counts[v]}</span></button>)}<button className="btn btn-quiet" aria-pressed={view==='all'} onClick={()=>setView('all')}>Все выдачи · {counts.all}</button></div>
- <section className="panel assignment-filters"><label className="field">Поиск по заданию, ученику или теме<input className="input" type="search" aria-label="Поиск заданий преподавателя" placeholder="Например, Present Simple или имя ученика" value={search} onChange={e=>setSearch(e.target.value)}/></label><label className="field">Ученик<select className="select" aria-label="Ученик в списке заданий" value={student} onChange={e=>setStudent(e.target.value)}><option value="all">Все ученики</option>{pupils.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label><label className="field">Раздел<select className="select" aria-label="Фильтр по разделу ученика" value={section} onChange={e=>setSection(e.target.value)}><option value="all">Все разделы</option><option value="0">Без раздела</option>{[...new Map(scoped.flatMap(homeworkSections).filter(s=>s.id).map(s=>[s.id,s.title])).entries()].map(([id,title])=><option key={id} value={id}>{title}</option>)}</select></label><label className="field">Предмет<select className="select" aria-label="Предмет" value={subjectFilter} onChange={e=>setSubjectFilter(e.target.value)}><option value="all">Все предметы</option>{subjects.map(s=><option key={s}>{s}</option>)}</select></label><button className="btn btn-quiet" onClick={reset}>Сбросить фильтры</button></section>
+ <section className="panel assignment-filters"><label className="field">Поиск по заданию, ученику или теме<input className="input" type="search" aria-label="Поиск заданий преподавателя" placeholder="Например, Present Simple или имя ученика" value={search} onChange={e=>setSearch(e.target.value)}/></label><label className="field">Ученик<SmartSelect className="select" aria-label="Ученик в списке заданий" value={student} onChange={e=>setStudent(e.target.value)}><option value="all">Все ученики</option>{pupils.map(([id,name])=><option key={id} value={id}>{name}</option>)}</SmartSelect></label><label className="field">Раздел<SmartSelect className="select" aria-label="Фильтр по разделу ученика" value={section} onChange={e=>setSection(e.target.value)}><option value="all">Все разделы</option><option value="0">Без раздела</option>{[...new Map(scoped.flatMap(homeworkSections).filter(s=>s.id).map(s=>[s.id,s.title])).entries()].map(([id,title])=><option key={id} value={id}>{title}</option>)}</SmartSelect></label><label className="field">Предмет<SmartSelect className="select" aria-label="Предмет" value={subjectFilter} onChange={e=>setSubjectFilter(e.target.value)}><option value="all">Все предметы</option>{subjects.map(s=><option key={s}>{s}</option>)}</SmartSelect></label><button className="btn btn-quiet" onClick={reset}>Сбросить фильтры</button></section>
  {view==='archive'&&<p className="small muted">Архив очищает только рабочий список преподавателя. Задания, ответы и доступ ученика сохраняются.</p>}
  <div className="assignment-workspace"><aside className="panel assignment-students"><h2 className="section-title">По ученикам</h2><button className={`assignment-person ${student==='all'?'active':''}`} onClick={()=>setStudent('all')}>Все ученики</button>{pupils.map(([id,name])=>{const n=all.map(a=>assignmentForStudent(a,id)).filter(a=>a&&assignmentView(a,'active')).length;return <button className={`assignment-person ${student===id?'active':''}`} key={id} onClick={()=>setStudent(id)}><span>{name}</span><span className="badge">{n}</span></button>;})}</aside>
  <section className="panel assignment-results" aria-label="Выданные задания"><div className="row-between wrap assignment-list-head"><p className="small muted" role="status">{({active:'В работе',review:'На проверку',history:'Завершённые',archive:'Архив',all:'Все выдачи'})[view]} · {rows.length} {plural(rows.length,'выдача','выдачи','выдач')}</p>{visible.length>0&&<label className="check"><input type="checkbox" aria-label="Выбрать задания на странице" checked={visible.every(a=>selected.has(a.id))} onChange={e=>{const checked=e.target.checked;setSelected(old=>{const next=new Set(old);for(const a of visible)checked?next.add(a.id):next.delete(a.id);return next;});}}/>Выбрать на странице</label>}</div>
@@ -225,6 +227,7 @@ function EditorForm({ lesson,isNew, students, assignment, presetStudentId, prese
               <textarea className="textarea" style={{ minHeight: 140 }} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })}
                 placeholder="Что сделать и как сдать: например, сфотографировать страницу тетради" />
             </Field>
+            <details className="homework-starters"><summary>Помочь с планом домашней работы</summary><div><p>Выберите основу инструкции. Ваш текст сохранится, план добавится в конец. Перед выдачей его можно изменить.</p><div className="row">{[['repeat','Повторить тему'],['practice','Отработать на практике'],['question','Подготовить вопрос']].map(([kind,label])=><button key={kind} type="button" className="btn btn-secondary btn-sm" onClick={()=>{setF(previous=>({...previous,description:appendStarter(previous.description,homeworkStarter(kind,{topic:lesson?.topic||'',hasMaterials:Boolean(previous.items.length||pendingFiles.length||previous.links.trim())}))}));toast('План добавлен. Проверьте и отредактируйте инструкцию');}}>{label}</button>)}</div></div></details>
             <Field label="Ссылки" hint="Каждая с новой строки. YouTube откроется прямо в задании">
               <textarea className="textarea" style={{ minHeight: 64 }} value={f.links} onChange={(e) => setF({ ...f, links: e.target.value })} />
             </Field>
@@ -292,9 +295,9 @@ function EditorForm({ lesson,isNew, students, assignment, presetStudentId, prese
             {f.vocab && (
               <div className="row" style={{ marginTop: 10, paddingLeft: 28 }}>
                 <span className="small muted">Сколько карточек</span>
-                <select className="select" style={{ width: 110, height: 38 }} value={f.vocabCount} onChange={(e) => setF({ ...f, vocabCount: e.target.value })}>
+                <SmartSelect className="select" style={{ width: 110, height: 38 }} value={f.vocabCount} onChange={(e) => setF({ ...f, vocabCount: e.target.value })}>
                   {[8, 12, 16, 20, 30].map((n) => <option key={n} value={n}>{n}</option>)}
-                </select>
+                </SmartSelect>
               </div>
             )}
           </section>
@@ -321,6 +324,7 @@ function EditorForm({ lesson,isNew, students, assignment, presetStudentId, prese
           <Field label="Срок сдачи">
             <input className="input" type="date" min={isNew ? todayISO() : undefined} value={f.due_on} onChange={(e) => setF({ ...f, due_on: e.target.value })} />
           </Field>
+          {isNew&&<div className="quick-deadlines" role="group" aria-label="Быстро выбрать срок">{[[1,'Завтра'],[3,'Через 3 дня'],[7,'Через неделю']].map(([days,label])=><button key={days} type="button" className="btn btn-secondary btn-sm" onClick={()=>setF({...f,due_on:dateAfter(todayISO(),days)})}>{label}</button>)}</div>}
           <Field label={isNew ? 'Кому выдать' : 'Добавить учеников'}>
             {!active.length ? (
               <div className="small muted">{isNew ? 'Сначала добавьте учеников' : 'Задание уже выдано всем ученикам'}</div>
@@ -339,6 +343,7 @@ function EditorForm({ lesson,isNew, students, assignment, presetStudentId, prese
             <div className="small muted">Уже выдано: {assignment.submissions.map((s) => s.student_name).join(', ')}</div>
           )}
           {error && <div className="alert">{error}</div>}
+          <div className="assignment-send-summary" aria-label="Проверка перед выдачей"><b>{isNew?'Перед выдачей':'Перед сохранением'}</b><p>{isNew?(f.students.size?`Получателей: ${f.students.size}. `:'Выберите получателя. '):'Изменения сохранятся в существующем задании. '}{f.due_on?`Срок: ${shortDate(f.due_on)}.`:'Срок не установлен.'}{lesson?` Задание связано с уроком: ${lesson.subject||'направление занятия'}.`:''}</p></div>
           <button className="btn" disabled={busy} style={{ height: 48 }}>
             {busy ? 'Сохраняем…' : isNew ? 'Выдать задание' : 'Сохранить'}
           </button>
@@ -646,10 +651,10 @@ function HomeworkWords({ setId, onSetId, words, onWords }) {
       {mode === 'set' && (
         sets.loading ? <Spinner /> : (
           <>
-            <select className="select" value={setId || ''} onChange={(e) => onSetId(Number(e.target.value) || null)}>
+            <SmartSelect className="select" value={setId || ''} onChange={(e) => onSetId(Number(e.target.value) || null)}>
               <option value="">Выберите набор</option>
               {(sets.data || []).map((x) => <option key={x.id} value={x.id}>{x.title} ({x.word_count})</option>)}
-            </select>
+            </SmartSelect>
             {!sets.data?.length && <div className="small muted" style={{ marginTop: 8 }}>Наборов пока нет. Выберите «Вставить список» или создайте набор в разделе «Карточки».</div>}
             {current && (
               <div className="row wrap" style={{ gap: 8, marginTop: 10 }}>

@@ -20,6 +20,7 @@ if (!process.env.DATABASE_URL) {
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1); // хостинг стоит за прокси — нужно для ограничения попыток входа
+app.use(require('./middleware/proxy-identity').proxyIdentity());
 
 // Магазин уроков Lessonfold: сайт, админка /admin, оплата ЮKassa и Telegram-бот.
 // Включается переменной LF_PUBLIC_URL (см. lessonfold/README.md). Подключается до helmet и express.json:

@@ -5,6 +5,12 @@ import { resolveApiBase } from '../src/api-config.js';
 test('explicit API configuration is respected on the production domain', () => {
   assert.equal(resolveApiBase('https://stage.example.org/api/', 'lessonfold.ru'), 'https://stage.example.org');
 });
+test('the production proxy build keeps every API request on the website origin', () => {
+  assert.equal(resolveApiBase('https://api.lessonfold.ru', 'lessonfold.ru', 'same-origin', 'https://lessonfold.ru'), 'https://lessonfold.ru');
+  assert.equal(resolveApiBase('https://stage.example.org', 'www.lessonfold.ru', 'same-origin', 'https://www.lessonfold.ru'), 'https://www.lessonfold.ru');
+  assert.equal(resolveApiBase('', '127.0.0.1', 'same-origin', 'http://127.0.0.1:5222'), 'http://127.0.0.1:5222');
+  assert.equal(resolveApiBase('https://api.lessonfold.ru', 'lessonfold.ru', 'same-origin', 'https://unrelated.example'), '');
+});
 test('local development and production defaults', () => {
   assert.equal(resolveApiBase('', 'localhost'), 'http://localhost:3001');
   assert.equal(resolveApiBase('', '127.0.0.1'), 'http://localhost:3001');
