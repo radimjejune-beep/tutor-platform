@@ -23,15 +23,15 @@ async function itemFor(kind,id,tutorId){
 }
 router.use(requireRole('tutor'));
 router.get('/:source/:id',asyncHandler(async(req,res)=>{
- const {kind,id}=source(req);await itemFor(kind,id,req.user.id);
+ const {kind,id}=source(req);const item=await itemFor(kind,id,req.user.id);
  const {rows}=await query('SELECT token FROM activity_links WHERE tutor_id=$1 AND source_kind=$2 AND source_id=$3 AND is_active',[req.user.id,kind,id]);
- res.json({token:rows[0]?.token||null});
+ res.json({token:rows[0]?.token||null,title:item.title});
 }));
 router.post('/:source/:id',asyncHandler(async(req,res)=>{
- const {kind,id}=source(req);await itemFor(kind,id,req.user.id);
+ const {kind,id}=source(req);const item=await itemFor(kind,id,req.user.id);
  const {rows}=await query(`INSERT INTO activity_links(tutor_id,source_kind,source_id,token) VALUES($1,$2,$3,$4)
  ON CONFLICT(tutor_id,source_kind,source_id) DO UPDATE SET token=CASE WHEN activity_links.is_active THEN activity_links.token ELSE EXCLUDED.token END,is_active=true,updated_at=NOW() RETURNING token`,[req.user.id,kind,id,randomBytes(32).toString('hex')]);
- res.json({token:rows[0].token});
+ res.json({token:rows[0].token,title:item.title});
 }));
 router.delete('/:source/:id',asyncHandler(async(req,res)=>{
  const {kind,id}=source(req);

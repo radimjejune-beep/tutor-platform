@@ -199,11 +199,7 @@ export default function TutorDashboard() {
               <div className="stat-value num" style={{ fontSize: 30 }}>{month.income_per_hour ? rub(month.income_per_hour) : 'нет'}</div>
             </div>
           </div>
-          {month.payments_without_receipt > 0 && (
-            <div className="note" style={{ marginTop: 16 }}>
-              Без чека: {month.payments_without_receipt} {plural(month.payments_without_receipt, 'оплата', 'оплаты', 'оплат')}. Не забудьте пробить в «Мой налог».
-            </div>
-          )}
+
         </section>}
       </div>
 

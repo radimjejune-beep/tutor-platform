@@ -1,3 +1,4 @@
+import {subjectNavigation} from '../subject-workspace.js';
 import {WordQuizBuilder,WordQuizList,WordQuizRoom} from '../pages/learning/WordQuiz';
 import Workout from '../pages/learning/Workout';
 import WritingReview from '../pages/learning/WritingReview';
@@ -59,7 +60,7 @@ export default function TutorApp({ path, params }) {
   // Новая редакция условий платформы: сначала принять (данные учеников обрабатываются по поручению преподавателя)
   const terms = useLoad(() => api.platformTerms().catch(() => ({ pending: false })), []);
   // Банк заданий пока по учебникам английского: показываем его тем, кто преподаёт язык
-  const baseNav = hasBank(user.subject) ? TUTOR_NAV : TUTOR_NAV.filter((n) => n.to !== '/bank');
+  const baseNav = subjectNavigation(hasBank(user.subject) ? TUTOR_NAV : TUTOR_NAV.filter((n) => n.to !== '/bank'),user.subject,true);
   const tutorNav = user.is_admin ? [...baseNav, { to: '/admin', label: 'Учителя', icon: 'shield', hideMobile: true, group: 'Учёт' }] : baseNav;
   if (terms.data?.pending && !user.is_admin) return <AcceptPlatformTerms docs={terms.data.docs} onDone={terms.reload} />;
   let page;

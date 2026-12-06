@@ -67,7 +67,7 @@ export default function StudentPage({ id, tab }) {
           {s.board_link && (
             <a className="btn btn-secondary" href={s.board_link} target="_blank" rel="noreferrer"><Icon name="board" /> Доска</a>
           )}
-          <Link className="btn btn-secondary" to={`/notebook?student_id=${s.id}&subject=${encodeURIComponent(s.subject||user.subject||'Английский язык')}`}>Грамматическая тетрадь</Link>
+          <Link className="btn btn-secondary" to={`/notebook?student_id=${s.id}&subject=${encodeURIComponent(s.subject||user.subject||'Английский язык')}`}>Тетрадь теории</Link>
           <button className="btn btn-secondary" onClick={() => setEditing(true)}><Icon name="edit" /> Карточка</button>
         </div>
       </div>
@@ -369,13 +369,11 @@ function FinanceTab({ student, onChange }) {
             <div key={p.id} className="list-item clickable" onClick={() => setModal({ type: 'pay', payment: p })}>
               <div className="list-main">
                 <div className="list-title num">{rub(p.amount)}</div>
-                <div className="list-sub">{fullDate(p.paid_on)}, {METHOD[p.method].toLowerCase()}{p.comment ? `. ${p.comment}` : ''}</div>
+                <div className="list-sub">{fullDate(p.paid_on)}{p.comment ? `. ${p.comment}` : ''}</div>
               </div>
               {p.receipt_url ? (
                 <a className="badge badge-green" href={p.receipt_url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Чек</a>
-              ) : (
-                <Badge tone="brass">Нет чека</Badge>
-              )}
+              ) : null}
               <button className="icon-btn" aria-label="Удалить" onClick={(e) => { e.stopPropagation(); removePayment(p); }}><Icon name="trash" size={18} /></button>
             </div>
           ))}

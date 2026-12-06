@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useState} from 'react';
+import {activityUrl} from '../activity-link.js';
 import {publicActivity,publicActivityFile} from '../api';
 import {useLoad,Spinner,ErrorBox} from '../ui';
 import LibraryItem from '../components/LibraryItem';
@@ -8,6 +9,7 @@ export default function PublicActivity({token,embed=false}) {
  const media=useCallback(id=>publicActivityFile(token,id),[token]);
  useEffect(()=>{const prev=document.title;document.title=data.data?.title?`${data.data.title} · Lessonfold`:'Упражнение · Lessonfold';return()=>{document.title=prev;};},[data.data?.title]);
  useEffect(()=>{const changed=()=>setFull(Boolean(document.fullscreenElement));document.addEventListener('fullscreenchange',changed);return()=>document.removeEventListener('fullscreenchange',changed);},[]);
+ useEffect(()=>{if(data.data?.title){const query=location.hash.split('?')[1];const next=activityUrl(token,data.data.title)+(query?'?'+query:'');if(location.href!==next)history.replaceState(history.state,'',next);}},[token,data.data?.title]);
  const toggle=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{/* Отдельная страница уже не содержит меню кабинета. */}};
  return <div className={`activity-page ${embed?'embedded':''}`}>
   <header className="activity-header"><span className="serif">Lessonfold</span><button type="button" className="btn btn-secondary btn-sm" onClick={toggle}>{full?'Свернуть':'На весь экран'}</button></header>

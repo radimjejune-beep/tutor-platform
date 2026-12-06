@@ -86,10 +86,12 @@ const boardEl = z.object({
 
 const gameUnion = z.discriminatedUnion('type', [
   z.object({
+    appearance: z.enum(['original', 'color', 'night', 'paper']).optional(),
     type: z.literal('match'),
     pairs: z.array(z.object({ a: word, b: word }).strict()).min(2, 'Нужно минимум 2 пары').max(24),
   }).strict(),
   z.object({
+    appearance: z.enum(['original', 'color', 'night', 'paper']).optional(),
     type: z.literal('order'),
     sentences: z
       .array(z.string().trim().min(1).max(400))
@@ -98,12 +100,14 @@ const gameUnion = z.discriminatedUnion('type', [
       .refine((ss) => ss.every((s) => s.split(/\s+/).length >= 2), 'В каждом предложении нужно минимум 2 слова'),
   }).strict(),
   z.object({
+    appearance: z.enum(['original', 'color', 'night', 'paper']).optional(),
     type: z.literal('gaps'),
     text: z.string().trim().min(1).max(5000).refine((t) => parseGaps(t).gaps.length >= 1, 'Отметьте пропуски квадратными скобками: [ответ]'),
     mode: z.enum(['type', 'bank']).default('type'),
     distractors: z.array(word).max(20).default([]),
   }).strict(),
   z.object({
+    appearance: z.enum(['original', 'color', 'night', 'paper']).optional(),
     type: z.literal('groups'),
     groups: z
       .array(z.object({ name: word, items: z.array(word).max(20) }).strict())
@@ -112,10 +116,12 @@ const gameUnion = z.discriminatedUnion('type', [
       .refine((gs) => gs.reduce((n, g) => n + g.items.length, 0) >= 2, 'Добавьте слова в группы'),
   }).strict(),
   z.object({
+    appearance: z.enum(['original', 'color', 'night', 'paper']).optional(),
     type: z.literal('sheet'),
     blocks: z.array(sheetBlock).min(1, 'Добавьте хотя бы одно задание').max(80),
   }).strict(),
   z.object({
+    appearance: z.enum(['original', 'color', 'night', 'paper']).optional(),
     type: z.literal('quick'),
     template: z.enum(['quiz', 'match', 'memory', 'anagram', 'tf', 'type', 'flip', 'truefalse', 'wheel']),
     items: z.array(z.object({
@@ -127,6 +133,7 @@ const gameUnion = z.discriminatedUnion('type', [
     context: z.string().trim().max(4000).optional(),
   }).strict(),
   z.object({
+    appearance: z.enum(['original', 'color', 'night', 'paper']).optional(),
     type: z.literal('board'),
     ratio: z.number().min(0.4).max(2.5).default(4 / 3),
     bg: fileId.nullish(), paper: z.enum(['white', 'paper', 'grid', 'lines', 'dark']).default('white'),

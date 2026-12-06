@@ -1,3 +1,4 @@
+import {grammarLanguage} from '../../subject-workspace.js';
 import { useState, useEffect } from 'react';
 import { api } from '../../api';
 import { useLoad, Spinner, ErrorBox, Empty, Link, useToast } from '../../ui';
@@ -12,8 +13,11 @@ import '../../components/grammar-notebook.css';
 export default function Grammar({ topic,student }) {
   const {user}=useAuth();
   const catalog=new URLSearchParams(window.location.hash.split('?')[1]||'').get('catalog')==='1';
+  const subject=student?.subject||user.subject,language=grammarLanguage(subject);
+  useEffect(()=>{if(!topic&&!language){const params=new URLSearchParams(window.location.hash.split('?')[1]||'');params.delete('catalog');window.location.replace('#/notebook'+(params.size?'?'+params:''));}},[topic,language]);
+  if(!topic&&!language)return <GrammarNotebook student={student}/>;
   if(!topic&&user.role!=='tutor'&&!catalog)return <GrammarNotebook student={student}/>;
-  return topic ? <Article key={topic} topic={topic} /> : <Search subject={student?.subject}/>;
+  return topic ? <Article key={topic} topic={topic} /> : <Search subject={language}/>;
 }
 function Search({subject}) {
   const [q,setQ]=useState(''),[book,setBook]=useState('core'),[language,setLanguage]=useState(subject||'Английский язык');

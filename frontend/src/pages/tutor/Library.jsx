@@ -381,6 +381,7 @@ function EditorForm({ item, presetKind, presetFolder, folders, facets, reload })
     if(f.game?.type==='quick'&&game?.type==='quick')game={...game,items:structuredClone(f.game.items),timer:f.game.timer,...(f.game.context?{context:f.game.context}:{})};
     else if(isNew&&f.game?.type==='quick'&&f.game.items.some(x=>x.q.trim()||x.a.trim())&&!window.confirm('Этот формат использует другое содержимое. Заменить текущие вопросы новым шаблоном?'))return;
     if(!game)return;
+    if(f.game?.appearance)game.appearance=f.game.appearance;
     if(!isNew){if(f.game&&!window.confirm('Заменить содержимое упражнения новым форматом? Сначала сохраните текущий вариант, если он нужен.'))return;setF({...f,game});setChoosing(false);return;}
     if(game.type==='sheet'||game.type==='board'){
       setPicking(true);setPickError('');

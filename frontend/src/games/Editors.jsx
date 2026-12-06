@@ -1,3 +1,5 @@
+import StylePicker from './StylePicker.jsx';
+import SentenceEditor from './SentenceEditor.jsx';
 import { emptyListening } from './listening.js';
 // games/Editors.jsx — конструктор упражнений
 // Поля хранят «сырой» текст, а наверх отдаётся готовое упражнение — так удобно печатать и вставлять списки
@@ -72,6 +74,9 @@ const ILLUSTRATION = {
 };
 
 export default function GameEditor({ game, onChange, itemId }) {
+  return <><StylePicker value={game.appearance} onChange={appearance=>onChange({...game,appearance})}/><GameContentEditor game={game} onChange={onChange} itemId={itemId}/></>;
+}
+function GameContentEditor({ game, onChange, itemId }) {
   if (game.type === 'quick') return <QuickEditor game={game} onChange={onChange} />;
   if (game.type === 'board') return <BoardEditor game={game} onChange={onChange} itemId={itemId} />;
   if (game.type === 'sheet') return <SheetEditor game={game} onChange={onChange} itemId={itemId} />;
@@ -147,17 +152,10 @@ function OrderEditor({ game, onChange }) {
 
 /* ---------- Пропуски ---------- */
 function GapsEditor({ game, onChange }) {
-  const textRef=useRef(null),[selectionHint,setSelectionHint]=useState('');
-  const makeGap=()=>{const node=textRef.current,a=node.selectionStart,b=node.selectionEnd,selected=game.text.slice(a,b);if(!selected.trim()||/[\[\]\n]/.test(selected)||[...game.text.matchAll(/\[[^\]]*\]/g)].some(m=>a<m.index+m[0].length&&b>m.index)){setSelectionHint('Выделите слово или фразу в тексте, вне уже созданного пропуска.');node.focus();return;}onChange({...game,text:game.text.slice(0,a)+'['+selected+']'+game.text.slice(b)});setSelectionHint('Пропуск добавлен. Выделенное слово станет правильным ответом.');requestAnimationFrame(()=>{node.focus();node.setSelectionRange(a+1,b+1);});};
   const [distractors, setDistractors] = useState((game.distractors || []).join(', '));
-  const n = parseGaps(game.text).gaps.length;
   return (
     <div className="form">
-      <Field label="Текст" hint="Введите текст, выделите нужное слово и нажмите «Сделать пропуск».">
-        <textarea ref={textRef} className="textarea" style={{ minHeight: 160 }} value={game.text} onChange={(e) => onChange({ ...game, text: e.target.value })}
-          placeholder={"She [has|'s] lived here [since] 2010. We [went] to the cinema yesterday."} />
-      </Field>
-      <div className="row wrap"><button type="button" className="btn btn-secondary btn-sm" onClick={makeGap}>Сделать пропуск из выделенного</button><span className="small muted">Пропусков: {n}</span></div>{selectionHint&&<p className="small muted" role="status">{selectionHint}</p>}
+      <SentenceEditor value={game.text} bank={game.mode==='bank'} onChange={text=>onChange({...game,text})}/>
       <Field label="Как отвечать">
         <div className="row wrap" style={{ gap: 6 }}>
           <button type="button" className={`btn btn-sm ${game.mode === 'type' ? '' : 'btn-secondary'}`} onClick={() => onChange({ ...game, mode: 'type' })}>Вписать слово</button>

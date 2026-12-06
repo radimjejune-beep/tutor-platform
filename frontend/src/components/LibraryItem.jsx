@@ -1,3 +1,4 @@
+import {supplementaryFiles} from '../games/media-files.js';
 import {StudySubjectContext} from '../study-context';
 // components/LibraryItem.jsx — карточка материала библиотеки (теория или задача)
 // showPrivate — показывать ответ и заметку преподавателя
@@ -34,8 +35,7 @@ export default function LibraryItem({ item, index, showPrivate, actions, onGameF
   // Фото и аудио, которые уже стоят внутри листа с заданиями, отдельным списком не дублируем
   const user = useAuth()?.user;
   const deck = item.kind === 'deck' ? parseDeck(item.html) : null;
-  const used = new Set([...(item.game?.type === 'sheet' ? item.game.blocks : []).flatMap((b) => [b.image, b.audio, ...(b.t === 'listening' ? b.options.map(option => option.image) : [])]), ...(deck?.slides || []).map((x) => x.image)].filter(Boolean));
-  const files = (item.files || []).filter((f) => !used.has(f.id));
+  const files = supplementaryFiles(item);
   return (
     <StudySubjectContext.Provider value={{subject:item.subject}}><article className={`lib-card${compactGame ? ' listening-public' : ''}`}>
       {!compactGame&&<div className="row-between" style={{ alignItems: 'flex-start', gap: 12 }}>
@@ -71,7 +71,7 @@ export default function LibraryItem({ item, index, showPrivate, actions, onGameF
           ))}
         </div>
       )}
-      {files.length > 0 && <div style={{ marginTop: 12 }}><FileList files={files} /></div>}
+      {files.length > 0 && <details className="material-supplements"><summary>Дополнительные материалы · {files.length}</summary><FileList files={files} /></details>}
       {showPrivate && user?.role==='tutor' && item.kind==='game' && <MaterialTopic id={item.id} subject={item.subject}/>}
       {showPrivate && (item.answer || item.tutor_note) && (
         <div className="lib-private">

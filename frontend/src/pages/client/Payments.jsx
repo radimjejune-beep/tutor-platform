@@ -51,7 +51,7 @@ export default function ClientPayments({ student }) {
               <div key={p.id} className="list-item">
                 <div className="list-main">
                   <div className="list-title num">{rub(p.amount)}</div>
-                  <div className="list-sub">{fullDate(p.paid_on)}, {METHOD[p.method].toLowerCase()}</div>
+                  <div className="list-sub">{fullDate(p.paid_on)}</div>
                 </div>
                 {p.receipt_url && (
                   <a className="badge badge-green" href={p.receipt_url} target="_blank" rel="noreferrer">Чек</a>

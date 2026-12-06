@@ -4,6 +4,10 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { buildMistakePractice, exerciseInstruction, exerciseProgress } from './experience';
 import './experience.css';
+import StylePicker from './StylePicker.jsx';
+import {exerciseStyle} from './styles.js';
+import useCardDrag from './useCardDrag.jsx';
+import {connectPair,moveBefore,placeBankCard} from './card-moves.js';
 import { createPortal } from 'react-dom';
 import { GAME_TYPES, gameLabel, grade, parseGaps, shuffle, shuffleChanged, tokenize } from './logic';
 import { Icon, readDraft, writeDraft, clearDraft } from '../ui';
@@ -17,6 +21,8 @@ import { QuickBoard, quickProgress, QUICK_TEMPLATES } from './Quick';
    ============================================================ */
 export default function GamePlayer({ game, title, onFinish, footer, draftKey, initialAnswers, initialResult, onDraft, allowRetry = true }) {
   const [round, setRound] = useState(0);
+  const [visual,setVisual]=useState(null);
+  useEffect(()=>setVisual(null),[game.appearance]);
   const [mode, setMode] = useState('self');
   const [focus, setFocus] = useState(false);
   const [template, setTemplate] = useState(null);
@@ -32,7 +38,7 @@ export default function GamePlayer({ game, title, onFinish, footer, draftKey, in
     return () => { host.remove(); };
   }, [focus, host]);
   const headingId = useId();
-  const key = JSON.stringify(game);
+  const key = JSON.stringify({...game,appearance:undefined}); // Visual updates must not restart an in-progress round.
   // Preserve shuffled cards while a parent refreshes equivalent material.
   const stable = useMemo(() => game, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setTemplate(null); setRound(0); }, [key]);
@@ -66,7 +72,7 @@ export default function GamePlayer({ game, title, onFinish, footer, draftKey, in
     focusButton.current?.focus();
     return () => { document.removeEventListener('keydown', keydown, true); document.body.style.overflow = priorOverflow; siblings.forEach(([el, inert]) => { el.inert = inert; }); if (previous?.isConnected) previous.focus({ preventScroll: true }); };
   }, [focus]);
-  return <><div ref={slot} className="experience-slot" />{createPortal(<section ref={root} tabIndex={-1} className={`game experience${mode === 'lesson' ? ' experience-lesson' : ''}${focus ? ' experience-focus' : ''}`} role={focus ? 'dialog' : undefined} aria-modal={focus || undefined} aria-labelledby={headingId}>
+  return <><div ref={slot} className="experience-slot" />{createPortal(<section ref={root} tabIndex={-1} data-style={exerciseStyle(visual??game.appearance)} className={`game experience${mode === 'lesson' ? ' experience-lesson' : ''}${focus ? ' experience-focus' : ''}`} role={focus ? 'dialog' : undefined} aria-modal={focus || undefined} aria-labelledby={headingId}>
     <div className="experience-toolbar">
       <div className="experience-brand"><span className="experience-symbol" aria-hidden="true">L</span><span>LESSONFOLD <b>ПРАКТИКА</b></span></div>
       <button ref={focusButton} type="button" className="btn btn-secondary btn-sm" aria-pressed={focus} onClick={() => setFocus(v => !v)}>{focus ? 'Вернуться · Esc' : 'Развернуть упражнение'}</button>
@@ -74,6 +80,7 @@ export default function GamePlayer({ game, title, onFinish, footer, draftKey, in
     <div className="experience-heading"><div><span className="game-type">{label}</span><h3 id={headingId}>{title || 'Время практики'}</h3></div>
       <div className="experience-modes" role="group" aria-label="Режим упражнения"><button type="button" aria-pressed={mode === 'self'} onClick={() => setMode('self')}>Самостоятельно</button><button type="button" aria-pressed={mode === 'lesson'} onClick={() => setMode('lesson')}>На уроке</button></div>
     </div>
+    <details className="play-appearance-menu"><summary>Оформление</summary><StylePicker compact value={visual??game.appearance} onChange={setVisual}/><p className="small muted">Меняется только вид этой тренировки. Ответы сохраняются.</p></details>
     <p className="experience-instruction">{exerciseInstruction(activeGame)}</p>
     <p className="experience-mode-note">{mode === 'lesson' ? 'Обсуждайте ответы вслух и переключайте вопросы вместе.' : activeGame.template==='wheel'?'Отвечайте вслух или записывайте мысли. Правильность устного ответа оценивает преподаватель.': (allowRetry ? 'Отвечайте в своём темпе. После проверки можно вернуться к ошибкам.' : 'Отвечайте в своём темпе. Повторная попытка в этом задании недоступна.')}</p>
     {!onFinish && !initialResult && game.type === 'quick' && !['truefalse','wheel'].includes(game.template) && <details className="experience-formats"><summary>Другой формат тренировки</summary><label>Тот же набор слов<select className="input" value={activeGame.template} onChange={e => { setTemplate(e.target.value); setRound(r => r + 1); }}>{Object.entries(QUICK_TEMPLATES).filter(([k])=>!['truefalse','wheel'].includes(k)).map(([k, t]) => <option key={k} value={k}>{t.label}</option>)}</select></label><span className="small muted">Смена формата начинает новую тренировку. Исходный материал не изменяется.</span></details>}
@@ -213,6 +220,7 @@ function MatchBoard({ game, answers, setAnswers, result }) {
   const checked = Boolean(result);
   // На какой левый элемент указывает правый
   const owner = Object.fromEntries(Object.entries(pairs).map(([l, r]) => [r, Number(l)]));
+  const drag = useCardDrag({disabled:checked,onDrop:(left,right)=>{const i=Number(left),j=Number(right);if(!Number.isInteger(i)||!Number.isInteger(j)||!game.pairs[i]||!game.pairs[j])return false;setAnswers({...answers,pairs:connectPair(pairs,i,j)});setSelected(null);}});
   const tint = (leftIdx) => PAIR_TINTS[leftOrder.indexOf(leftIdx) % PAIR_TINTS.length];
 
   const pickLeft = (i) => {
@@ -236,16 +244,17 @@ function MatchBoard({ game, answers, setAnswers, result }) {
   };
 
   return (
-    <div className="match-grid">
+    <div className="match-grid" ref={drag.ref} onPointerDown={drag.onPointerDown}>
+      <span className="play-sr-only" role="status">{drag.announcement}</span>
       <div className="match-col">
         {leftOrder.map((i) => {
           const linked = pairs[i] !== undefined;
           const d = result?.details[i];
           return (
-            <button type="button" key={i} onClick={() => pickLeft(i)}
+            <button type="button" key={i} data-lf-drag={checked?undefined:String(i)} disabled={checked} onClick={() => pickLeft(i)}
               aria-pressed={selected === i || linked} className={`card-btn ${selected === i ? 'on' : ''} ${d ? (d.ok ? 'ok' : 'bad') : ''}`}
               style={linked && !d ? { background: tint(i), borderColor: 'transparent' } : undefined}>
-              <span>{game.pairs[i].a}</span>
+              <span>{game.pairs[i].a}</span>{linked&&!d&&<span className="play-pair-tag">Пара {leftOrder.indexOf(i)+1}</span>}
               {d && <Mark ok={d.ok} />}
               {d && !d.ok && <span className="expected">→ {d.expected}</span>}
             </button>
@@ -256,15 +265,15 @@ function MatchBoard({ game, answers, setAnswers, result }) {
         {rightOrder.map((j) => {
           const by = owner[j];
           return (
-            <button type="button" key={j} onClick={() => pickRight(j)} disabled={checked}
+            <button type="button" key={j} data-lf-drop={checked?undefined:String(j)} aria-label={`Соединить с: ${game.pairs[j].b}`} onClick={() => pickRight(j)} disabled={checked}
               className={`card-btn ${selected !== null && !checked ? 'target' : ''}`}
               style={by !== undefined ? { background: tint(by), borderColor: 'transparent' } : undefined}>
-              <span>{game.pairs[j].b}</span>
+              <span>{game.pairs[j].b}</span>{by!==undefined&&<span className="play-pair-tag">Пара {leftOrder.indexOf(by)+1}</span>}
             </button>
           );
         })}
       </div>
-      {!checked && <p className="small muted match-hint">Нажмите слово слева, затем подходящее справа. Чтобы перевыбрать, нажмите слово слева ещё раз.</p>}
+      {!checked && <p className="small muted match-hint">Перетащите карточку слева на её пару справа. Можно также выбрать обе карточки нажатием или клавишей Enter.</p>}
     </div>
   );
 }
@@ -293,8 +302,16 @@ function OrderBoard({ game, answers, setAnswers, result }) {
     });
   };
 
+  const drag = useCardDrag({disabled:checked,onDrop:(from,to)=>{
+    const [row,word]=from.split(':').map(Number),[destination,zone,before]=to.split(':');
+    if(row!==Number(destination)||!pools[row]?.some(t=>t.id===word))return false;
+    if(zone==='pool')update(row,built[row].filter(id=>id!==word));
+    else if(zone==='build')update(row,moveBefore(built[row],word,before==='end'?null:Number(before)));
+    else return false;
+  }});
   return (
-    <div className="stack" style={{ gap: 12 }}>
+    <div className="stack play-order" style={{ gap: 12 }} ref={drag.ref} onPointerDown={drag.onPointerDown}>
+      <span className="play-sr-only" role="status">{drag.announcement}</span>
       {game.sentences.map((s, i) => {
         const d = result?.details[i];
         const used = new Set(built[i]);
@@ -302,10 +319,10 @@ function OrderBoard({ game, answers, setAnswers, result }) {
           <div key={i} className={`order-card ${d ? (d.ok ? 'ok' : 'bad') : ''}`}>
             <div className="order-line">
               <span className="order-num">{i + 1}</span>
-              <div className="order-built">
-                {!built[i].length && <span className="muted small">Нажимайте слова по порядку</span>}
+              <div className="order-built" data-lf-drop={checked?undefined:`${i}:build:end`} aria-label={`Предложение ${i+1}: добавить в конец`}>
+                {!built[i].length && <span className="muted small">Перетащите слова сюда или нажмите их по порядку</span>}
                 {built[i].map((id) => (
-                  <button type="button" key={id} className="chip on" disabled={checked}
+                  <button type="button" key={id} data-lf-drag={checked?undefined:`${i}:${id}`} data-lf-drop={checked?undefined:`${i}:build:${id}`} aria-label={`Переставить перед: ${pools[i].find(t=>t.id===id).w}`} className="chip on" disabled={checked}
                     onClick={() => update(i, built[i].filter((x) => x !== id))}>
                     {pools[i].find((t) => t.id === id).w}
                   </button>
@@ -314,9 +331,9 @@ function OrderBoard({ game, answers, setAnswers, result }) {
               {d && <Mark ok={d.ok} />}
             </div>
             {!checked && (
-              <div className="order-pool">
+              <div className="order-pool" data-lf-drop={`${i}:pool`} aria-label={`Вернуть слово из предложения ${i+1}`}>
                 {pools[i].map((t) => (
-                  <button type="button" key={t.id} className="chip" disabled={used.has(t.id)} style={used.has(t.id) ? { visibility: 'hidden' } : undefined}
+                  <button type="button" key={t.id} data-lf-drag={used.has(t.id)?undefined:`${i}:${t.id}`} className="chip" disabled={used.has(t.id)} style={used.has(t.id) ? { visibility: 'hidden' } : undefined}
                     onClick={() => update(i, [...built[i], t.id])}>
                     {t.w}
                   </button>
@@ -365,13 +382,18 @@ function GapsBoard({ game, answers, setAnswers, result }) {
     setSelected(null);
   };
   const usedIds = new Set(slots.filter((s) => s !== null));
+  const drag=useCardDrag({disabled:checked||game.mode!=='bank',onDrop:(from,to)=>{
+    const id=Number(from),index=Number(to);if(!bank.some(b=>b.id===id)||!Number.isInteger(index)||index<0||index>=slots.length)return false;
+    const next=placeBankCard(slots,id,index);setSlots(next);setAnswers({...answers,gaps:next.map(id=>bank.find(b=>b.id===id)?.w||'')});setSelected(null);
+  }});
 
   return (
-    <div>
+    <div ref={drag.ref} onPointerDown={drag.onPointerDown}>
+      <span className="play-sr-only" role="status">{drag.announcement}</span>
       {game.mode === 'bank' && !checked && (
         <div className="gap-bank">
           {bank.map((b) => (
-            <button type="button" key={b.id} className={`chip ${selected === b.id ? 'on' : ''}`} disabled={usedIds.has(b.id)}
+            <button type="button" key={b.id} data-lf-drag={usedIds.has(b.id)?undefined:String(b.id)} className={`chip ${selected === b.id ? 'on' : ''}`} disabled={usedIds.has(b.id)}
               style={usedIds.has(b.id) ? { opacity: 0.3 } : undefined}
               onClick={() => setSelected(selected === b.id ? null : b.id)}>
               {b.w}
@@ -388,7 +410,7 @@ function GapsBoard({ game, answers, setAnswers, result }) {
               const cls = d ? (d.ok ? 'ok' : 'bad') : '';
               if (game.mode === 'bank') {
                 return (
-                  <button type="button" aria-label={`Пропуск ${i + 1}${values[i] ? `: ${values[i]}` : ''}`} className={`gap-slot ${cls} ${slots[i] !== null ? 'filled' : ''} ${selected !== null && !checked ? 'target' : ''}`} onClick={() => tapSlot(i)}>
+                  <button type="button" disabled={checked} data-lf-drop={checked?undefined:String(i)} data-lf-drag={checked||slots[i]===null?undefined:String(slots[i])} aria-label={`Пропуск ${i + 1}${values[i] ? `: ${values[i]}` : ''}`} className={`gap-slot ${cls} ${slots[i] !== null ? 'filled' : ''} ${selected !== null && !checked ? 'target' : ''}`} onClick={() => tapSlot(i)}>
                     {values[i] || ' '}
                   </button>
                 );
@@ -445,13 +467,20 @@ function GroupsBoard({ game, answers, setAnswers, result }) {
   };
 
   const pool = all.filter((x) => placed[x.key] === undefined);
+  const drag=useCardDrag({disabled:checked,onDrop:(key,to)=>{
+    if(!all.some(x=>x.key===key))return false;
+    const next={...placed};if(to==='pool')delete next[key];else {const group=Number(to);if(!Number.isInteger(group)||!game.groups[group])return false;next[key]=group;}
+    setAnswers({...answers,items:next});setSelected(null);
+  }});
 
   return (
-    <div>
-      {pool.length > 0 && (
-        <div className="gap-bank">
+    <div ref={drag.ref} onPointerDown={drag.onPointerDown}>
+      <span className="play-sr-only" role="status">{drag.announcement}</span>
+      {(!checked || pool.length > 0) && (
+        <div className="gap-bank play-group-pool" data-lf-drop={checked?undefined:"pool"} aria-label="Вернуть карточку в набор">
+          {!pool.length&&<span className="small muted">Все карточки разложены. Сюда можно вернуть карточку.</span>}
           {pool.map((x) => (
-            <button type="button" key={x.key} disabled={checked}
+            <button type="button" key={x.key} data-lf-drag={checked?undefined:x.key} disabled={checked}
               className={`chip ${selected === x.key ? 'on' : ''} ${checked ? 'bad' : ''}`}
               onClick={() => setSelected(selected === x.key ? null : x.key)}>
               {x.w}{checked ? ` → ${detailOf(x.key)?.expected}` : ''}
@@ -461,13 +490,13 @@ function GroupsBoard({ game, answers, setAnswers, result }) {
       )}
       <div className="buckets" style={{ gridTemplateColumns: `repeat(${Math.min(game.groups.length, 3)}, minmax(0, 1fr))` }}>
         {game.groups.map((g, gi) => (
-          <div key={gi} className={`bucket ${selected !== null && !checked ? 'target' : ''}`} onClick={() => place(gi)} role="group" aria-label={`Группа: ${g.name}`}>
+          <div key={gi} data-lf-drop={checked?undefined:String(gi)} className={`bucket ${selected !== null && !checked ? 'target' : ''}`} onClick={() => place(gi)} role="group" aria-label={`Группа: ${g.name}`}>
             <button type="button" className="bucket-name bucket-target" disabled={checked || selected === null} aria-label={`Поместить в группу: ${g.name}`} onClick={e => { e.stopPropagation(); place(gi); }}>{g.name}</button>
             <div className="bucket-items">
               {all.filter((x) => placed[x.key] === gi).map((x) => {
                 const d = detailOf(x.key);
                 return (
-                  <button type="button" key={x.key} className={`chip on ${d ? (d.ok ? 'ok' : 'bad') : ''}`}
+                  <button type="button" key={x.key} data-lf-drag={checked?undefined:x.key} className={`chip on ${d ? (d.ok ? 'ok' : 'bad') : ''}`}
                     onClick={(e) => { e.stopPropagation(); unplace(x.key); }} disabled={checked}
                     title={d && !d.ok ? `Правильно: ${d.expected}` : undefined}>
                     {x.w}{d && !d.ok ? ` → ${d.expected}` : ''}
@@ -478,7 +507,7 @@ function GroupsBoard({ game, answers, setAnswers, result }) {
           </div>
         ))}
       </div>
-      {!checked && <p className="small muted" style={{ marginTop: 10 }}>Нажмите слово, затем группу. Чтобы убрать слово из группы, нажмите на него.</p>}
+      {!checked && <p className="small muted" style={{ marginTop: 10 }}>Перетаскивайте карточки в группы и между ними. Или выберите карточку и нажмите название группы.</p>}
     </div>
   );
 }

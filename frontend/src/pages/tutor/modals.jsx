@@ -614,11 +614,7 @@ export function SubscriptionModal({ student, onClose, onSaved }) {
           <input type="checkbox" checked={f.paid} onChange={(e) => setF({ ...f, paid: e.target.checked })} />
           Оплачен сегодня
         </label>
-        {f.paid && (
-          <Field label="Ссылка на чек «Мой налог»" hint="Можно добавить позже">
-            <input className="input" type="url" value={f.receipt_url} onChange={(e) => setF({ ...f, receipt_url: e.target.value })} />
-          </Field>
-        )}
+
         {error && <div className="alert">{error}</div>}
         <Actions onClose={onClose} busy={busy} label="Оформить" />
       </form>
@@ -631,19 +627,17 @@ export function PaymentModal({ student, payment, onClose, onSaved }) {
   const [f, setF] = useState({
     amount: payment?.amount || '',
     paid_on: payment?.paid_on?.slice(0, 10) || todayISO(),
-    method: payment?.method || 'transfer',
     receipt_url: payment?.receipt_url || '',
     comment: payment?.comment || '',
   });
   const { busy, error, submit } = useSubmit(async () => {
     if (payment) {
-      await api.updatePayment(payment.id, { receipt_url: orNull(f.receipt_url), comment: orNull(f.comment) });
+      await api.updatePayment(payment.id, { comment: orNull(f.comment) });
     } else {
       await api.createPayment({
         student_id: student.id,
         amount: Number(f.amount),
         paid_on: f.paid_on,
-        method: f.method,
         receipt_url: orNull(f.receipt_url),
         comment: orNull(f.comment),
       });
@@ -665,16 +659,6 @@ export function PaymentModal({ student, payment, onClose, onSaved }) {
               onChange={(e) => setF({ ...f, paid_on: e.target.value })} required />
           </Field>
         </div>
-        {!payment && (
-          <Field label="Способ">
-            <select className="select" value={f.method} onChange={(e) => setF({ ...f, method: e.target.value })}>
-              {Object.entries(METHOD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
-          </Field>
-        )}
-        <Field label="Ссылка на чек «Мой налог»">
-          <input className="input" type="url" value={f.receipt_url} onChange={(e) => setF({ ...f, receipt_url: e.target.value })} />
-        </Field>
         <Field label="Комментарий">
           <input className="input" value={f.comment} onChange={(e) => setF({ ...f, comment: e.target.value })} />
         </Field>

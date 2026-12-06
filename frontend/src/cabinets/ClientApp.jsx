@@ -1,3 +1,4 @@
+import {subjectNavigation} from '../subject-workspace.js';
 import {WordQuizList,WordQuizRoom,WordQuizNotice} from '../pages/learning/WordQuiz';
 import Workout from '../pages/learning/Workout';
 import WritingReview from '../pages/learning/WritingReview';
@@ -102,7 +103,7 @@ function ClientCabinet({ path }) {
   const child = students.find((s) => s.id === childId) || students[0];
   const props = { student: child, isParent: user.role === 'parent' };
 
-  const clientNav = CLIENT_NAV.map((n) => (n.to === '/words' ? { ...n, label: subjectInfo(child.subject || user.subject).vocabTitle } : n));
+  const clientNav = subjectNavigation(CLIENT_NAV,child.subject||user.subject).map((n) => (n.to === '/words' ? { ...n, label: subjectInfo(child.subject || user.subject).vocabTitle } : n));
   let page;
   if(parts[0]==='word-check')page=parts[1]?<WordQuizRoom key={parts[1]+':'+child.id} id={Number(parts[1])} {...props}/>:<WordQuizList {...props}/>;
   else if (parts.length === 0) page = <ClientHome {...props} />;

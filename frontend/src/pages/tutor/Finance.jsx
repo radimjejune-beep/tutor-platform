@@ -89,11 +89,7 @@ export default function Finance() {
           <div className="stat-value num">{s.lessons_cancelled}</div>
           <div className="stat-note">Поздние отмены и неявки списываются, если так указать при отметке</div>
         </div>
-        <div className="panel">
-          <div className="stat-label">Оплаты без чека</div>
-          <div className="stat-value num" style={{ color: s.payments_without_receipt ? 'var(--brass)' : undefined }}>{s.payments_without_receipt}</div>
-          <div className="stat-note">Чек в «Мой налог» нужно пробить по каждой оплате</div>
-        </div>
+
       </div>
     </>
   );

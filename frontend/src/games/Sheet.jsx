@@ -1,3 +1,4 @@
+import SentenceEditor from './SentenceEditor.jsx';
 import {ListeningBlock, ListeningEditor} from './Listening.jsx';
 import {emptyListening, listeningChoice} from './listening.js';
 import {useFileUrl, FileImage, FileAudio, AttachButton, ytId} from './SheetMedia';
@@ -454,16 +455,7 @@ function BlockEditor({ b, onChange, upload }) {
       </>
     );
   }
-  if (b.t === 'gaps') {
-    const n = parseGaps(b.text).gaps.length;
-    return (
-      <>
-        <textarea className="textarea" style={{ minHeight: 90 }} value={b.text} aria-label="Текст упражнения с пропусками" placeholder={'Ответ в квадратных скобках:\nShe [goes] to school by bus.\nThey [don\'t|do not] like pizza.'} onChange={(e) => onChange({ text: e.target.value })} />
-        <div className="small muted">Пропусков: {n}. Несколько верных ответов через |</div>
-        <MediaRow b={b} onChange={onChange} upload={upload} />
-      </>
-    );
-  }
+  if (b.t === 'gaps') return <><SentenceEditor value={b.text} onChange={text=>onChange({text})}/><MediaRow b={b} onChange={onChange} upload={upload}/></>;
   if (b.t === 'inline') return <><InlineChoiceEditor block={b} onChange={onChange} /><MediaRow b={b} onChange={onChange} upload={upload} /></>;
   if (b.t === 'choice') return <ChoiceEditor b={b} onChange={onChange} upload={upload} />;
   if (b.t === 'open' || b.t === 'voice') {
