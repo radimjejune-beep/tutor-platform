@@ -6,6 +6,7 @@ const schema=z.object({request_key:z.string().uuid(),title:z.string().trim().min
 router.get('/',asyncHandler(async(req,res)=>res.json(await live.list(req.user,req.query.student_id?id(req.query.student_id):null))));
 router.post('/',tutor,validateBody(schema),asyncHandler(async(req,res)=>res.status(201).json(await live.create(req.user,req.body))));
 router.get('/code/:code',asyncHandler(async(req,res)=>{if(!/^\d{6}$/.test(req.params.code))return res.status(400).json({error:'Введите 6 цифр кода'});res.json(await live.byCode(req.user,req.params.code));}));
+router.get('/:id/stream',asyncHandler(async(req,res)=>require('../learning/vocabulary-stream').stream(req,res,id(req.params.id),req.query.student_id?id(req.query.student_id):null)));
 router.get('/:id',asyncHandler(async(req,res)=>res.json(await live.snapshot(req.user,id(req.params.id),req.query.student_id?id(req.query.student_id):null))));
 router.post('/:id/join',student,validateBody(z.object({leaderboard:z.boolean().default(false)}).strict()),asyncHandler(async(req,res)=>res.json(await live.join(req.user,id(req.params.id),req.body))));
 router.post('/:id/answer',student,validateBody(z.object({question_index:z.number().int().min(0).max(39),answer:z.union([z.string().max(400),z.number().int().min(0).max(3)])}).strict()),asyncHandler(async(req,res)=>res.json(await live.answer(req.user,id(req.params.id),req.body))));

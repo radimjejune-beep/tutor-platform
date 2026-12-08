@@ -8,6 +8,10 @@ test('vocabulary quiz keeps meaningful accents and handles explicit variants and
  const ranked=quiz.ranking([{correct:1,points:120},{correct:2,points:200},{correct:2,points:200}]);assert.deepEqual(ranked.map(x=>x.place),[1,1,3]);assert.equal(ranked[0].correct,2);
  assert.throws(()=>quiz.grade(a[0],true),/Выберите/);assert.throws(()=>quiz.grade(a[0],9),/Выберите/);
 });
+test('Turkish written answers respect dotted and dotless I without erasing accents',()=>{
+ const q=quiz.questions([{term:'ışık',translation:'свет'},{term:'İstanbul',translation:'Стамбул'}],{subject:'Турецкий язык',direction:'term',format:'write',count:10});
+ assert.equal(quiz.grade(q.find(x=>x.word.term==='ışık'),'IŞIK').correct,true);assert.equal(quiz.grade(q.find(x=>x.word.term==='İstanbul'),'istanbul').correct,true);assert.equal(quiz.grade(q.find(x=>x.word.term==='ışık'),'isik').correct,false);
+});
 test('online vocabulary checks persist private individual and group rounds',{skip:!process.env.TEST_DATABASE_URL},async t=>{
  process.env.DATABASE_URL=process.env.TEST_DATABASE_URL;const {query,pool}=require('../src/db');await require('../src/services/migrate').migrate({log:()=>{}});await require('../src/services/schema').ensureAll();
  const person=async(role,tid)=>(await query("INSERT INTO users(role,login,password_hash,full_name,tutor_id) VALUES($1,$2,'fixture',$2,$3) RETURNING *",[role,'vql_'+randomUUID().slice(0,12),tid||null])).rows[0];

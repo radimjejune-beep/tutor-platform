@@ -7,6 +7,7 @@ import { setSpeechLang } from './components/Vocab';
 // Иностранные языки: словарь «слово — перевод», карточки и озвучка
 const LANGS = {
   'Английский язык': { code: 'EN', speech: 'en-GB', write: 'по-английски' },
+  'Турецкий язык': { code: 'TR', speech: 'tr-TR', write: 'по-турецки' },
   'Немецкий язык': { code: 'DE', speech: 'de-DE', write: 'по-немецки' },
   'Французский язык': { code: 'FR', speech: 'fr-FR', write: 'по-французски' },
   'Испанский язык': { code: 'ES', speech: 'es-ES', write: 'по-испански' },
@@ -32,7 +33,7 @@ export function hasBank(subject) {
 // Всё, что зависит от предмета, в одном месте
 export function subjectInfo(name) {
   const subject = name || 'Английский язык';
-  // Свой язык, которого нет в списке («Турецкий язык»): тоже словарь, но без озвучки
+  // Свой язык, которого нет в списке («Польский язык»): тоже словарь, но без озвучки
   const lang = LANGS[subject] || (/язык/i.test(subject) && !/^русский язык$/i.test(subject) ? { code: '', speech: null, write: 'на изучаемом языке' } : null);
   if (lang) {
     return {
