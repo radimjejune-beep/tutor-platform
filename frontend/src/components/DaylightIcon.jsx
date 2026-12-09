@@ -1,0 +1,4 @@
+import {daylightIcons} from '../daylight-icons.js';
+const names={home:'home',calendar:'calendar',users:'users',book:'book',library:'books',cards:'cards',layers:'stack-2',quiz:'list-check',grid:'layout-grid',bulb:'bulb',wallet:'wallet',settings:'settings',shield:'shield-check',search:'search',logout:'logout',note:'note',check:'check',plus:'plus',back:'chevron-left','chevron-right':'chevron-right',video:'video',arrow:'arrow-right',more:'dots',user:'user',bell:'bell',chart:'chart-line'};
+// Official Tabler Icons (MIT), hosted locally; no third-party runtime request.
+export default function DaylightIcon({name,size=20}){return <span className="daylight-icon" aria-hidden="true" style={{width:size,height:size,maskImage:`url("data:image/svg+xml,${encodeURIComponent(daylightIcons[names[name]||'layout-grid'])}")`,WebkitMaskImage:`url("data:image/svg+xml,${encodeURIComponent(daylightIcons[names[name]||'layout-grid'])}")`}}/>;}

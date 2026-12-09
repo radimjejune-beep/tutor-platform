@@ -55,6 +55,7 @@ export default function TodayLessons({ lessons, onChanged, onOpenLesson,journal=
 
 function TodayCard({ l, current, onFinish, onOpen,journal,onPlan }) {
   const Brief=journal?'details':'div';
+  const Agenda=journal?'details':'div';
   const end = new Date(new Date(l.starts_at).getTime() + l.duration_min * 60000);
   const scheduled = l.status === 'scheduled';
   const f = l.finance || {};
@@ -64,6 +65,19 @@ function TodayCard({ l, current, onFinish, onOpen,journal,onPlan }) {
   const v = l.vocab || {};
   const prev = l.previous;
 
+  const actions=(<div className="today-actions">
+          {l.join_link && scheduled && (
+            <a className="btn btn-sm" href={l.join_link} target="_blank" rel="noreferrer"><Icon name="video" /> {callService(l.join_link)}</a>
+          )}
+          <Link to={`/lesson/${l.id}`} className="btn btn-secondary btn-sm">
+            {journal&&<Icon name="play" size={16}/>} {journal?'Открыть урок':'Комната урока'}{l.item_count ? ` · ${l.item_count}` : ''}
+          </Link>
+          {scheduled ? (
+            <button className="btn btn-secondary btn-sm" onClick={onFinish}><Icon name="check" /> Завершить</button>
+          ) : (
+            <button className="btn btn-quiet btn-sm" onClick={onOpen}>Изменить</button>
+          )}
+        </div>);
   return (
     <article className={`today-card ${current ? 'current' : ''} ${scheduled ? '' : 'past'}`}>
       <div className="today-time">
@@ -82,6 +96,8 @@ function TodayCard({ l, current, onFinish, onOpen,journal,onPlan }) {
           {!scheduled && <Badge tone={LESSON_STATUS[l.status]?.tone}>{LESSON_STATUS[l.status]?.label}</Badge>}
         </div>
 
+        <Agenda className={journal?'daylight-lesson-details':undefined} open={journal?(current||undefined):undefined}>{journal&&<summary>{current?'План и действия урока':'Открыть план и действия'}</summary>}
+        {journal&&actions}
         {journal&&<JournalLessonNotes lesson={l} onPlan={onPlan}/>}
         <Brief className={journal?'journal-context':undefined}>{journal&&<summary>Подготовка: прошлый урок, задания и словарь</summary>}<dl className="brief">
           {prev && (
@@ -139,19 +155,8 @@ function TodayCard({ l, current, onFinish, onOpen,journal,onPlan }) {
           )}
         </dl></Brief>
 
-        <div className="today-actions">
-          {l.join_link && scheduled && (
-            <a className="btn btn-sm" href={l.join_link} target="_blank" rel="noreferrer"><Icon name="video" /> {callService(l.join_link)}</a>
-          )}
-          <Link to={`/lesson/${l.id}`} className="btn btn-secondary btn-sm">
-            Комната урока{l.item_count ? ` · ${l.item_count}` : ''}
-          </Link>
-          {scheduled ? (
-            <button className="btn btn-secondary btn-sm" onClick={onFinish}><Icon name="check" /> Завершить</button>
-          ) : (
-            <button className="btn btn-quiet btn-sm" onClick={onOpen}>Изменить</button>
-          )}
-        </div>
+        {!journal&&actions}
+        </Agenda>
       </div>
     </article>
   );
@@ -159,9 +164,17 @@ function TodayCard({ l, current, onFinish, onOpen,journal,onPlan }) {
 
 function GroupCard({ s, current, onFinish,journal,onPlan }) {
   const Brief=journal?'details':'div';
+  const Agenda=journal?'details':'div';
   const l = s.l;
   const end = new Date(new Date(l.starts_at).getTime() + l.duration_min * 60000);
   const scheduled = s.members.some((m) => m.status === 'scheduled');
+  const actions=(<div className="today-actions">
+          {l.join_link && scheduled && (
+            <a className="btn btn-sm" href={l.join_link} target="_blank" rel="noreferrer"><Icon name="video" /> {callService(l.join_link)}</a>
+          )}
+          <Link to={`/lesson/${l.id}`} className="btn btn-secondary btn-sm">{journal&&<Icon name="play" size={16}/>} {journal?'Открыть урок':'Комната урока'}</Link>
+          {scheduled && <button className="btn btn-secondary btn-sm" onClick={onFinish}><Icon name="check" /> Завершить</button>}
+        </div>);
   return (
     <article className={`today-card ${current ? 'current' : ''} ${scheduled ? '' : 'past'}`}>
       <div className="today-time">
@@ -175,6 +188,8 @@ function GroupCard({ s, current, onFinish,journal,onPlan }) {
             <div className="small muted">Группа · {s.members.length} {plural(s.members.length, 'ученик', 'ученика', 'учеников')}{l.topic ? ` · ${l.topic}` : ''}</div>
           </div>
         </div>
+        <Agenda className={journal?'daylight-lesson-details':undefined} open={journal?(current||undefined):undefined}>{journal&&<summary>{current?'План и действия урока':'Открыть план и действия'}</summary>}
+        {journal&&actions}
         {journal&&<JournalLessonNotes lesson={l} onPlan={onPlan}/>}
         <Brief className={journal?'journal-context':undefined}>{journal&&<summary>Участники и подготовка</summary>}<dl className="brief">
           {s.members.map((m) => {
@@ -194,19 +209,14 @@ function GroupCard({ s, current, onFinish,journal,onPlan }) {
             );
           })}
         </dl></Brief>
-        <div className="today-actions">
-          {l.join_link && scheduled && (
-            <a className="btn btn-sm" href={l.join_link} target="_blank" rel="noreferrer"><Icon name="video" /> {callService(l.join_link)}</a>
-          )}
-          <Link to={`/lesson/${l.id}`} className="btn btn-secondary btn-sm">Комната урока</Link>
-          {scheduled && <button className="btn btn-secondary btn-sm" onClick={onFinish}><Icon name="check" /> Завершить</button>}
-        </div>
+        {!journal&&actions}
+        </Agenda>
       </div>
     </article>
   );
 }
 
 function JournalLessonNotes({lesson,onPlan}){
- const text=lesson.private_notes||'';
- return <div className="journal-lesson-notes"><div className="row-between wrap"><span className="journal-caption">План · только вам</span><button className="btn btn-quiet btn-sm" type="button" onClick={onPlan}>{text?'Править план':'Добавить план'}</button></div>{text&&<p className={`journal-hand ${text.length>180?'long':''}`}>{text.length>280?text.slice(0,280)+'…':text}</p>}{lesson.summary&&<div className="journal-lesson-result"><span className="journal-caption">На уроке · итог для ученика</span><p>{lesson.summary}</p></div>}</div>;
+ const text=lesson.private_notes||'',steps=text.split(/\n+/).map(x=>x.trim()).filter(Boolean),asSteps=steps.length>1&&steps.length<=6&&steps.every(x=>x.length<=80);
+ return <div className="journal-lesson-notes"><div className="row-between wrap"><span className="journal-caption">План · только вам</span><button className="btn btn-quiet btn-sm" type="button" onClick={onPlan}>{text?'План урока':'Добавить план'}</button></div>{text&&(asSteps?<ol className="journal-plan-steps">{steps.map((step,i)=><li key={i}>{step}</li>)}</ol>:<p className={`journal-hand ${text.length>180?'long':''}`}>{text.length>280?text.slice(0,280)+'…':text}</p>)}{lesson.summary&&<div className="journal-lesson-result"><span className="journal-caption">На уроке · итог для ученика</span><p>{lesson.summary}</p></div>}</div>;
 }

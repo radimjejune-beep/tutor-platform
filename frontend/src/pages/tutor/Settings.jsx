@@ -12,7 +12,8 @@ import { PlanTab } from '../../components/Plans';
 
 const DAYS = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
 
-export default function Settings({ tab }) {
+export default function Settings({ tab, view }) {
+  if(tab==='plan')return <PlanTab view={view}/>;
   return (
     <>
       <div className="page-head"><h1 className="page-title">Настройки</h1></div>

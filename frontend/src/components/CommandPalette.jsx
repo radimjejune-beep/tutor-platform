@@ -1,6 +1,6 @@
 // components/CommandPalette.jsx — быстрый поиск и действия (Ctrl+K / ⌘K или «/»)
 import { givenName } from '../format';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import { Icon, navigate } from '../ui';
 import { NewLessonModal, PaymentModal, StudentModal } from '../pages/tutor/modals';
@@ -51,7 +51,8 @@ export default function CommandPalette({ open, onClose, role, nav }) {
   const [sel, setSel] = useState(0);
   const [data, setData] = useState({ students: [], groups: [] });
   const [modal, setModal] = useState(null);
-  const input = useRef(null);
+  const input = useRef(null), dialog = useRef(null), close = useRef(onClose);
+  close.current = onClose;
   const list = useRef(null);
   const tutor = role === 'tutor';
   const { recent } = useNavigationHistory();
@@ -60,11 +61,28 @@ export default function CommandPalette({ open, onClose, role, nav }) {
     if (!open) return;
     setQ('');
     setSel(0);
-    setTimeout(() => input.current?.focus(), 0);
     if (tutor) {
       Promise.all([api.students('active').catch(() => []), api.groups().catch(() => [])]).then(([students, groups]) => setData({ students, groups }));
     }
   }, [open, tutor]);
+
+  useLayoutEffect(() => {
+    if (!open || modal || !dialog.current) return;
+    const node=dialog.current, previous=document.activeElement;
+    input.current?.focus();
+    const controls=()=>[...node.querySelectorAll('input,button,a[href],[tabindex]')].filter(e=>!e.disabled&&e.tabIndex>=0&&e.getClientRects().length);
+    const key=e=>{
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close.current();}
+      if(e.key==='Tab'){
+        const list=controls(), first=list[0],last=list.at(-1);
+        if(!list.length){e.preventDefault();node.focus();}
+        else if(e.shiftKey&&(document.activeElement===first||!node.contains(document.activeElement))){e.preventDefault();last.focus();}
+        else if(!e.shiftKey&&(document.activeElement===last||!node.contains(document.activeElement))){e.preventDefault();first.focus();}
+      }
+    };
+    document.addEventListener('keydown',key);
+    return()=>{document.removeEventListener('keydown',key);if(previous?.isConnected)previous.focus({preventScroll:true});};
+  },[open,modal]);
 
   const commands = useMemo(() => {
     const go = (to) => () => navigate(to);
@@ -148,7 +166,6 @@ export default function CommandPalette({ open, onClose, role, nav }) {
     if (e.key === 'ArrowDown') { e.preventDefault(); setSel((i) => Math.min(i + 1, shown.length - 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((i) => Math.max(i - 1, 0)); }
     else if (e.key === 'Enter') { e.preventDefault(); run(shown[sel]); }
-    else if (e.key === 'Escape') onClose();
   };
 
   const closeModal = () => { setModal(null); onClose(); };
@@ -159,14 +176,14 @@ export default function CommandPalette({ open, onClose, role, nav }) {
     <>
       {open && !modal && (
         <div className="overlay palette-overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-          <div className="palette" role="dialog" aria-modal="true" aria-label="Быстрый поиск">
+          <div ref={dialog} tabIndex={-1} className="palette" role="dialog" aria-modal="true" aria-label="Быстрый поиск">
             <div className="palette-input">
               <Icon name="search" size={18} />
               <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} id="palette-q"
                 placeholder={tutor ? 'Ученик, группа или действие: «оплата Анна», «задание»' : 'Куда перейти?'} aria-label="Поиск" autoComplete="off" />
               <kbd>Esc</kbd>
             </div>
-            <div className="palette-list" ref={list} role="listbox">
+            <div className="palette-list" ref={list} role="listbox" aria-label="Результаты поиска">
               {!shown.length && <div className="palette-empty">Ничего не нашлось</div>}
               {shown.map((c, i) => {
                 const head = c.group !== lastGroup ? (lastGroup = c.group) : null;

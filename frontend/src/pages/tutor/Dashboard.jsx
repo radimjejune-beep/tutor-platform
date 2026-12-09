@@ -103,35 +103,7 @@ export default function TutorDashboard() {
   const now = new Date();
   const hours=month.locked||month.error?null:Math.round((month.minutes_taught/60)*10)/10;
 
-  return (
-    <>
-      <div className="page-head">
-        <div>
-          <h1 className="page-title">{firstName ? `Добрый день, ${firstName}` : 'Добрый день'}</h1>
-          <div className="lead">{cap(weekday(now))}, {dayMonth(now)}</div>
-        </div>
-        <div className="row">
-          <button className="btn" onClick={() => setModal({ type: 'new' })}>
-            <Icon name="plus" /> Занятие
-          </button>
-        </div>
-      </div>
-
-      <DailyFocus dashboard={d}/>
-      <TeacherJournal dashboard={d} onChanged={dash.reload} onOpenLesson={l=>setModal({type:'lesson',lesson:l})}/>
-      <section className="workspace-overview" aria-label="Сегодня в кабинете">
-        <Link className="overview-card" to="/schedule"><div><span>Занятий сегодня</span><strong>{d.today.length}</strong></div><Icon name="calendar"/></Link>
-        <Link className="overview-card" to="/homework?status=submitted"><div><span>Работ на проверке</span><strong>{a.homework_to_check.length}</strong></div><Icon name="check"/></Link>
-        <Link className="overview-card" to={month.locked?'/settings/plan':'/finance'}><div><span>{month.locked?'Сводка дохода':'Доход за месяц'}</span><strong style={{fontSize:month.locked||month.error?18:month.income>=100000?24:undefined}}>{month.locked?'В тарифе «Репетитор»':month.error?'Временно недоступно':rub(month.income)}</strong></div><Icon name="wallet"/></Link>
-      </section>
-      <div className="dashboard-actions" aria-label="Быстрые действия"><Link className="btn btn-secondary" to="/homework/new"><Icon name="plus" size={16}/>Выдать задание</Link><Link className="btn btn-secondary" to="/bank"><Icon name="search" size={16}/>Найти упражнение</Link><Link className="btn btn-secondary" to="/students"><Icon name="users" size={16}/>Открыть учеников</Link><Link className="btn btn-secondary" to="/grammar"><Icon name="book" size={16}/>Объяснить тему</Link></div>
-      <DemoBanner demo={demo} onChange={() => window.location.reload()} />
-      <Onboarding demo={demo} onDemo={() => window.location.reload()} />
-
-      <BookingRequests requests={d.booking_requests || []} cancellations={d.client_cancellations || []} onChanged={dash.reload} />
-
-      <div className="grid grid-main" style={{ marginTop: 24 }}>
-        {/* Требует внимания */}
+  const attention=<section className="daylight-attention" aria-label="Требует внимания"><h2>Требует внимания</h2><div className="daylight-attention-rows">{a.homework_to_check.length>0&&<Link to="/homework?status=submitted"><Icon name="book"/><span>Проверить {a.homework_to_check.length} {plural(a.homework_to_check.length,'работу','работы','работ')}</span><Icon name="chevron-right"/></Link>}{a.unmarked_lessons.length>0&&<button type="button" onClick={()=>setModal({type:'lesson',lesson:a.unmarked_lessons[0]})}><Icon name="check"/><span>Добавить итоги урока{a.unmarked_lessons.length>1?' · '+a.unmarked_lessons.length:''}</span><Icon name="chevron-right"/></button>}{a.payments.length>0&&<Link to={`/students/${a.payments[0].student_id}/finance`}><Icon name="wallet"/><span>Посмотреть абонементы · {a.payments.length}</span><Icon name="chevron-right"/></Link>}{attentionCount===0&&<p>Всё в порядке. Срочных дел пока нет.</p>}</div>{attentionCount>0&&<details className="daylight-attention-details"><summary>Все дела · {attentionCount}</summary>        {/* Требует внимания */}
         <section className="panel">
         <div className="panel-head">
           <h2 className="section-title">Требует внимания</h2>
@@ -180,7 +152,35 @@ export default function TutorDashboard() {
         {a.homework_to_check.length>4&&<div className="row-between wrap" style={{marginTop:16}}><button className="btn btn-quiet btn-sm" onClick={()=>setAllAttention(!allAttention)}>{allAttention?'Свернуть список':`Показать остальные · ${a.homework_to_check.length-4}`}</button><Link className="btn btn-secondary btn-sm" to="/homework?status=submitted">Вся очередь проверки</Link></div>}
       </section>
 
-        {/* Месяц */}
+</details>}</section>;
+  return (
+    <>
+      <div className="page-head daylight-day-heading"><img className="daylight-heading-art" src="/design/daylight-fold.png" alt=""/>
+        <div>
+          <h1 className="page-title">{firstName ? `Ваш день, ${firstName}` : 'Ваш день'}</h1>
+          <div className="lead">{cap(weekday(now))}, {dayMonth(now)}</div>
+        </div>
+        <div className="row">
+          <button className="btn" onClick={() => setModal({ type: 'new' })}>
+            <Icon name="plus" /> Занятие
+          </button>
+        </div>
+      </div>
+
+      <TeacherJournal dashboard={d} attention={attention} onChanged={dash.reload} onOpenLesson={l=>setModal({type:'lesson',lesson:l})}/>
+      <details className="daylight-details"><summary>Сводка и быстрые действия</summary>      <section className="workspace-overview" aria-label="Сегодня в кабинете">
+        <Link className="overview-card" to="/schedule"><div><span>Занятий сегодня</span><strong>{d.today.length}</strong></div><Icon name="calendar"/></Link>
+        <Link className="overview-card" to="/homework?status=submitted"><div><span>Работ на проверке</span><strong>{a.homework_to_check.length}</strong></div><Icon name="check"/></Link>
+        <Link className="overview-card" to={month.locked?'/settings/plan':'/finance'}><div><span>{month.locked?'Сводка дохода':'Доход за месяц'}</span><strong style={{fontSize:month.locked||month.error?18:month.income>=100000?24:undefined}}>{month.locked?'В тарифе «Репетитор»':month.error?'Временно недоступно':rub(month.income)}</strong></div><Icon name="wallet"/></Link>
+      </section>
+      <div className="dashboard-actions" aria-label="Быстрые действия"><Link className="btn btn-secondary" to="/homework/new"><Icon name="plus" size={16}/>Выдать задание</Link><Link className="btn btn-secondary" to="/bank"><Icon name="search" size={16}/>Найти упражнение</Link><Link className="btn btn-secondary" to="/students"><Icon name="users" size={16}/>Открыть учеников</Link><Link className="btn btn-secondary" to="/grammar"><Icon name="book" size={16}/>Объяснить тему</Link></div>
+</details>
+      <DemoBanner demo={demo} onChange={() => window.location.reload()} />
+      <Onboarding demo={demo} onDemo={() => window.location.reload()} />
+
+      <BookingRequests requests={d.booking_requests || []} cancellations={d.client_cancellations || []} onChanged={dash.reload} />
+
+      <details className="daylight-details"><summary>Месячный отчёт</summary><div className="grid grid-main">        {/* Месяц */}
         {month.locked?<section className="panel"><h2 className="section-title">Сводка дохода</h2><p className="muted">Месячный отчёт и доход за час доступны в тарифе «Репетитор».</p><Link className="btn btn-secondary" to="/settings/plan">Посмотреть тариф</Link></section>:month.error?<section className="panel"><h2 className="section-title">Сводка дохода</h2><ErrorBox error={month.error} onRetry={dash.reload}/></section>:
         <section className="panel">
           <div className="panel-head">
@@ -203,6 +203,7 @@ export default function TutorDashboard() {
         </section>}
       </div>
 
+</details>
       <TutorAnnouncements />
       <DailyMethodTip />
       <LeagueBoard />

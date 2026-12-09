@@ -95,7 +95,7 @@ export default function TutorApp({ path, params }) {
   else if (parts[0] === 'leads') page = <Leads />;
   else if (parts[0] === 'bank') page = <BankPage params={params} book={parts[1]} unit={parts[2] ? decodeURIComponent(parts[2]) : undefined} />;
   else if (parts[0] === 'market') page = <MarketPage key={parts[1] || 'all'} tab={parts[1] === 'mine' ? 'mine' : 'all'} />;
-  else if (parts[0] === 'settings') page = <Settings tab={parts[1] || 'booking'} />;
+  else if (parts[0] === 'settings') page = <Settings tab={parts[1] || 'booking'} view={params.get('view')||''} />;
   else if (parts[0] === 'more') page = <MoreMenu nav={tutorNav} counts={counts} />;
   else if (parts[0] === 'library' && parts[1] === 'generate') page = <Generator />;
   else if (parts[0] === 'library' && parts[1] === 'new') page = <LibraryEditor key={`new-${params.get('kind')}-${params.get('folder')}`} presetKind={params.get('kind') || 'task'} presetFolder={params.get('folder')} />;

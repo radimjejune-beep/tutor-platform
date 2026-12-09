@@ -1,3 +1,5 @@
+import {workspaceNavigation} from './workspace-navigation.js';
+import DaylightIcon from './components/DaylightIcon.jsx';
 // Shell.jsx — каркас кабинета: боковое меню (компьютер) и нижнее меню (телефон)
 import { useAuth } from './auth';
 import { BRAND } from './config';
@@ -104,132 +106,32 @@ function BackBar({ path, hidden }) {
 
 export function Shell({ nav, path, counts = {}, children, contextLabel }) {
   const { user, logout } = useAuth();
-  const [palette, setPalette] = useState(false);
-  const [ownBack, setOwnBack] = useState(false);
-  const [collapsedGroups, setCollapsedGroups] = useState({});
-  const [entities,setEntities]=useState({});
-  const activeTo=user.role==='learner'&&(path.startsWith('/learn-course/')||path==='/marketplace/mine')?'/':nav.filter(n=>isActive(path,n.to)).sort((a,b)=>b.to.length-a.to.length)[0]?.to;
+  const [palette,setPalette]=useState(false),[ownBack,setOwnBack]=useState(false),[entities,setEntities]=useState({});
+  const view=new URLSearchParams(location.hash.split('?')[1]||'').get('view')||'';
+  const navigation=workspaceNavigation(nav,user.role,path,view);
+  const role=contextLabel||ROLE_LABEL[user.role];
+  const initials=String(user.full_name||'?').trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();
   usePaletteHotkey(setPalette);
-
   useLayoutEffect(()=>{navHistory.clear();return()=>navHistory.clear();},[user.id,user.role,user.context]);
   useEffect(()=>{navHistory.push(path);},[path,user.id,user.role,user.context]);
-
-  const toggleGroup = (group) => {
-    setCollapsedGroups(prev => ({ ...prev, [group]: !prev[group] }));
-  };
-
-  return (
-    <NotificationCenter path={path}><div className="shell">
-      <a className="skip-link" href="#workspace-content" onClick={e=>{e.preventDefault();document.getElementById('workspace-content')?.focus();}}>Перейти к содержимому</a>
-      <aside className="sidebar">
-        <div className="brand"><Link to="/" className="brand-lockup" aria-label="Lessonfold — главная кабинета"><img className="brand-symbol" src="/icon.svg" alt=""/><span className="brand-name">{BRAND.name}</span></Link></div>
-
-        <div className="side-tools">
-          <button className="search-btn" onClick={() => setPalette(true)} title="Быстрый поиск (Ctrl+K)">
-            <Icon name="search" size={16} /> <span>Поиск</span> <kbd>Ctrl K</kbd>
-          </button>
-          {user.role!=='learner'&&<NotificationBell path={path} />}
-        </div>
-
-        <nav className="nav" aria-label="Разделы">
-          {nav.map((item, i) => {
-            const showGroupHeader = item.group && item.group !== nav[i - 1]?.group;
-            const isCollapsed = collapsedGroups[item.group];
-
-            return (
-              <Fragment key={item.to}>
-                {showGroupHeader && (
-                  <button
-                    className="nav-group-toggle"
-                    onClick={() => toggleGroup(item.group)}
-                    aria-expanded={!isCollapsed}
-                  >
-                    <Icon name={isCollapsed ? 'chevron-right' : 'chevron-down'} size={14} />
-                    <span className="nav-group-label">{item.group}</span>
-                  </button>
-                )}
-                {!isCollapsed && (
-                  <Link to={item.to} className={activeTo===item.to ? 'active' : ''} aria-current={activeTo===item.to?'page':undefined}>
-                    <Icon name={item.icon} />
-                    {item.label}
-                    {counts[item.countKey] > 0 && <span className="count">{counts[item.countKey]}</span>}
-                  </Link>
-                )}
-              </Fragment>
-            );
-          })}
-        </nav>
-
-        {user.role === 'tutor' && (
-          <Link to="/shop" className="side-shop">
-            <Icon name="grid" size={16} /> Готовые интерактивные уроки
-          </Link>
-        )}
-
-        <div className="sidebar-foot">
-          <Link to="/profile" className={`who-link${path === '/profile' ? ' active' : ''}`} title="Профиль">
-            <span className="who-ava">{String(user.full_name || '?').trim()[0]?.toUpperCase()}</span>
-            <span style={{ minWidth: 0 }}>
-              <span className="who truncate">{user.full_name}</span>
-              <span className="who-role truncate">{ROLE_LABEL[user.role]}, логин {user.login}</span>
-            </span>
-          </Link>
-          <div className="row" style={{ marginTop: 10, gap: 4 }}>
-            <Link to="/help" className="btn btn-quiet btn-sm">
-              <Icon name="book" /> Помощь
-            </Link>
-            <button className="btn btn-quiet btn-sm" onClick={logout}>
-              <Icon name="logout" /> Выйти
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      <div className="main">
-        <header className="topbar">
-          <div className="workspace-heading"><b>{nav.find(n=>n.to===activeTo)?.label||'Lessonfold'}</b><span className="workspace-role" title={contextLabel||ROLE_LABEL[user.role]}>{contextLabel||ROLE_LABEL[user.role]}</span></div>
-          <Link to="/" className="brand-name" aria-label="Lessonfold — главная кабинета"><img className="brand-symbol" src="/icon.svg" alt=""/>{BRAND.name}</Link>
-          <div className="row" style={{ gap: 2 }}>
-            <button className="icon-btn" onClick={() => setPalette(true)} aria-label="Поиск"><Icon name="search" size={20} /></button>
-            {user.role!=='learner'&&<NotificationBell path={path} compact />}
-            <Link to="/profile" className="icon-btn" aria-label="Профиль">
-              <Icon name="user" size={20} />
-            </Link>
-            <button className="icon-btn" onClick={logout} aria-label="Выйти">
-              <Icon name="logout" size={20} />
-            </button>
-          </div>
-        </header>
-
-        <BackCtx.Provider value={setOwnBack}>
-          <main className="content" id="workspace-content" tabIndex={-1}>
-            <div className="content-nav">
-              <BackBar path={path} hidden={ownBack} />
-              <Breadcrumbs path={path} entities={entities} />
-            </div>
-            <BreadcrumbNames.Provider value={setEntities}>{children}</BreadcrumbNames.Provider>
-          </main>
-        </BackCtx.Provider>
-        <CommandPalette open={palette} onClose={() => setPalette(false)} role={user.role} nav={nav} />
-
-        <nav className="tabbar" aria-label="Разделы">
-          {nav.filter((item) => !item.hideMobile).map((item) => (
-            <Link key={item.to} to={item.to} className={activeTo===item.to ? 'active' : ''} aria-current={activeTo===item.to?'page':undefined}>
-              <Icon name={item.icon} />
-              {item.short || item.label}
-              {counts[item.countKey] > 0 && <span className="dot" />}
-            </Link>
-          ))}
-          {/* На телефоне всё, что не поместилось в нижнее меню, открывается через «Ещё» */}
-          <Link to="/more" className={path === '/more' || nav.some((i) => i.hideMobile && isActive(path, i.to)) ? 'active' : ''}>
-            <Icon name="grid" />
-            Ещё
-            {nav.some((i) => i.hideMobile && counts[i.countKey] > 0) && <span className="dot" />}
-          </Link>
-        </nav>
-      </div>
-    </div></NotificationCenter>
-  );
+  const countFor=item=>item.key==='today'?0:item.items?.reduce((n,x)=>n+(Number(counts[x.countKey])||0),0)||Number(counts[item.countKey])||0;
+  const plans=path==='/settings/plan';
+  return <NotificationCenter path={path}><div className={`shell daylight-shell ${path==='/'?'is-dashboard':''} ${plans?'is-plans':''}`}>
+    <a className="skip-link" href="#workspace-content" onClick={e=>{e.preventDefault();document.getElementById('workspace-content')?.focus();}}>Перейти к содержимому</a>
+    <aside className="sidebar">
+      <div className="brand"><Link to="/" className="brand-lockup" aria-label="Lessonfold — главная кабинета"><img className="brand-symbol" src="/icon.svg" alt=""/><span className="brand-name">{BRAND.name}</span></Link></div>
+      <nav className="nav daylight-primary" aria-label="Основные разделы">{navigation.primary.map(item=><Link key={item.key} to={item.to} className={item.active?'active':''} aria-current={item.active?'page':undefined}><DaylightIcon name={item.key==='more'?'more':item.icon}/><span>{item.label}</span>{countFor(item)>0&&<span className="count">{countFor(item)}</span>}</Link>)}</nav>
+      <div className="sidebar-foot">{user.role!=='learner'&&<Link to="/help" className="daylight-foot-link"><DaylightIcon name="book" size={18}/>Помощь</Link>}<Link to="/profile" className="daylight-foot-link"><DaylightIcon name="user" size={18}/>Профиль</Link><button type="button" className="daylight-foot-link" onClick={logout}><DaylightIcon name="logout" size={18}/>Выйти</button></div>
+    </aside>
+    <div className="main"><header className="topbar">
+      <Link to="/" className="brand-name daylight-mobile-brand" aria-label="Lessonfold — главная кабинета"><img className="brand-symbol" src="/icon.svg" alt=""/><span>{BRAND.name}<small className="daylight-mobile-role">{role}</small></span></Link>
+      <nav className="daylight-context" aria-label="Страницы раздела">{navigation.context.map(item=><Link key={item.to} to={item.to} className={item.selected?'active':''} aria-current={item.selected?'page':undefined}>{item.label}</Link>)}</nav>
+      <div className="daylight-top-tools"><button type="button" className="daylight-search" onClick={()=>setPalette(true)} title="Быстрый поиск (Ctrl+K)" aria-label="Поиск"><DaylightIcon name="search" size={18}/><span>Поиск по кабинету</span><kbd>⌘ K</kbd></button>{user.role!=='learner'&&<NotificationBell path={path} compact/>}<Link to="/profile" className="daylight-account" aria-label={`Профиль: ${user.full_name}. ${role}`}><span className="who-ava">{initials}</span><span><b>{user.full_name}</b><small>{role}</small></span><DaylightIcon name="chevron-right" size={14}/></Link></div>
+    </header>
+    <BackCtx.Provider value={setOwnBack}><main className="content" id="workspace-content" tabIndex={-1}><div className="content-nav"><BackBar path={path} hidden={ownBack}/><Breadcrumbs path={path} entities={entities}/></div><BreadcrumbNames.Provider value={setEntities}>{children}</BreadcrumbNames.Provider></main></BackCtx.Provider>
+    <CommandPalette open={palette} onClose={()=>setPalette(false)} role={user.role} nav={nav}/>
+    <nav className="tabbar" aria-label="Быстрые разделы" style={{'--nav-count':navigation.primary.length}}>{navigation.primary.map(item=><Link key={item.key} to={item.to} className={item.active?'active':''} aria-current={item.active?'page':undefined}><DaylightIcon name={item.key==='more'?'more':item.icon}/><span>{item.label}</span>{countFor(item)>0&&<span className="dot"/>}</Link>)}</nav>
+    </div></div></NotificationCenter>;
 }
 
 // «Ещё» на телефоне: разделы, которые не поместились в нижнее меню, и выход
@@ -238,16 +140,16 @@ export function MoreMenu({ nav, counts = {} }) {
   // Витрина уроков нужна репетиторам; ученикам и родителям её не показываем
   const items = [
     ...((user.role==='parent'||user.role==='student'&&students.some(s=>s.category==='adult'))?[{to:'/purchases',label:'Покупки курсов',icon:'wallet'}]:[]),
-    ...nav.filter((i) => i.hideMobile),
+    ...workspaceNavigation(nav,user.role,'/more').primary.at(-1).items,
     ...(user.role === 'tutor' ? [{ to: '/shop', label: 'Готовые интерактивные уроки', icon: 'grid' }] : []),
     { to: '/profile', label: 'Профиль', icon: 'user' },
-    { to: '/help', label: 'Как пользоваться', icon: 'book' },
+    ...(user.role==='learner'?[]:[{ to: '/help', label: 'Как пользоваться', icon: 'book' }]),
   ];
   return (
     <>
       <div className="page-head"><h1 className="page-title">Ещё</h1></div>
       <nav className="panel more-menu" aria-label="Остальные разделы">
-        {items.map((i) => (
+        {[...new Map(items.map(i=>[i.to,i])).values()].map((i) => (
           <Link key={i.to} to={i.to}>
             <Icon name={i.icon} size={20} />
             <span>{i.label}</span>
