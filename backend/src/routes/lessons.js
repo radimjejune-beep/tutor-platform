@@ -309,7 +309,7 @@ router.post(
     const b = req.body;
     const result = await transaction((client) => finishLesson(client, id, b));
     if (!result) return res.status(404).json({ error: 'Занятие не найдено' });
-    notifyFinished(result);
+    notifyFinished(result, {autoTelegram:false}); // The tutor confirms delivery via send-summary.
     console.log(`✅ Урок #${id} завершён${result.assignment ? ', ДЗ выдано' : ''}${result.next_unit ? ', следующий юнит' : ''}`);
     res.json(result);
   })

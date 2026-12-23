@@ -13,7 +13,7 @@ const MARKS = [
 // session: { starts_at, topic, students: [{ lesson_id, student_id, student_name, status }] }
 export function GroupFinishModal({ groupId, session, onClose, onDone }) {
   const toast = useToast();
-  const [att, setAtt] = useState(Object.fromEntries(session.students.map((s) => [s.student_id, 'done'])));
+  const [att, setAtt] = useState(Object.fromEntries(session.students.map((s) => [s.student_id, ['missed','cancelled_late'].includes(s.status)?s.status:'done'])));
   const [topic, setTopic] = useState(session.topic || '');
   const [summary, setSummary] = useState(session.summary||'');
   const [notes, setNotes] = useState(session.private_notes||'');

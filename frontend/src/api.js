@@ -129,6 +129,8 @@ export const api = {
   liveStart: (id, data) => request('POST', `/live/lessons/${id}/start`, data),
   liveEnd: (id, session_id) => request('POST', `/live/lessons/${id}/end`, {session_id}),
   liveSave: (id, session, data, submit = false) => request('PUT', `/live/lessons/${id}/sessions/${session}/${submit ? 'submit' : 'draft'}`, data),
+  teachingNotes: (id,subject) => request('GET', `/coaching/students/${id}/teaching-notes${qs({subject})}`),
+  saveTeachingNotes: (id,subject,data) => request('PUT', `/coaching/students/${id}/teaching-notes${qs({subject})}`,data),
   coach: (id,subject) => request('GET', `/coaching/students/${id}${qs({subject})}`),
   startReview: (id, topic_id,subject) => request('POST', `/coaching/students/${id}/reviews${qs({subject})}`, {topic_id}),
   review: id => request('GET', `/coaching/reviews/${id}`),
@@ -356,7 +358,8 @@ export const api = {
   removeGroupMember: (id, sid) => request('DELETE', `/groups/${id}/members/${sid}`),
   createGroupLessons: (id, data) => request('POST', `/groups/${id}/lessons`, data),
   moveGroupLesson: (id, from, to) => request('POST', `/groups/${id}/lessons/move`, { from, to }),
-  cancelGroupLesson: (id, starts_at) => request('POST', `/groups/${id}/lessons/cancel`, { starts_at }),
+  groupSession:(id,starts_at)=>request('GET',`/groups/${id}/lessons/session${qs({starts_at})}`),
+  cancelGroupLesson:(id,starts_at,revision)=>request('POST',`/groups/${id}/lessons/cancel`,{starts_at,revision}),
   finishGroupLesson: (id, data) => request('POST', `/groups/${id}/lessons/finish`, data),
 
   // Мотивация
@@ -425,7 +428,7 @@ export const api = {
   vocab: (student_id,subject) => request('GET', `/vocab${qs({ student_id,subject })}`),
   vocabDue: (student_id, limit,subject) => request('GET', `/vocab/due${qs({ student_id, limit,subject })}`),
   reviewWord: (id, known) => request('POST', `/vocab/${id}/review`, { known }),
-  addWords: (student_id, items,subject) => request('POST', '/vocab', { student_id, items,subject }),
+  addWords: (student_id, items,subject,repeat_mistake) => request('POST', '/vocab', { student_id, items,subject,repeat_mistake }),
   updateWord: (id, data) => request('PATCH', `/vocab/${id}`, data),
   deleteWord: (id) => request('DELETE', `/vocab/${id}`),
 

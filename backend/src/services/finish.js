@@ -13,6 +13,7 @@ async function finishLesson(client, id, b) {
   );
   const l = cur[0];
   if (!l) return null;
+  if (l.group_id && l.status === 'cancelled') throw Object.assign(new Error('Занятие уже отменено. Обновите расписание.'), {status:409});
   const direction=await currentUnit(client,l.student_id,l.subject);
   const unitId = l.unit_id || direction?.course_unit_id || null;
   const data = { status: b.status, unit_id: unitId };
@@ -36,7 +37,7 @@ async function finishLesson(client, id, b) {
   return { lesson, assignment, next_unit: next };
 }
 
-function notifyFinished(result) {
+function notifyFinished(result, {autoTelegram=true}={}) {
   const sid = result.lesson.student_id;
   const withSummary = result.lesson.status === 'done' && result.lesson.summary;
   if (withSummary) {
@@ -52,7 +53,7 @@ function notifyFinished(result) {
     notify.toStudent(sid, { kind: 'homework_new', title: `Новое задание: ${result.assignment.title}`, link: `/homework/${result.assignment.homework_id}` }, { telegram: !withSummary });
   }
   // Итоги урока в Telegram родителям и взрослому ученику: сразу, без отдельной кнопки
-  if (withSummary && !result.lesson.summary_sent_at) {
+  if (autoTelegram && withSummary && !result.lesson.summary_sent_at) {
     const tg = require('./telegram');
     if (tg.enabled()) tg.sendLessonSummary(result.lesson.id).catch((err) => console.error('⚠️ Telegram: итоги урока:', err.message));
   }

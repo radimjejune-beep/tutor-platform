@@ -1,3 +1,4 @@
+import {GroupSessionButton} from '../../components/GroupSession.jsx';
 import { BackLink } from '../../Shell';
 // pages/tutor/Groups.jsx — группы: список, состав, занятия группы
 import { useState } from 'react';
@@ -121,6 +122,7 @@ export function GroupPage({ id }) {
   const students = useLoad(() => api.students(), []);
   const [modal, setModal] = useState(null);
   const [adding, setAdding] = useState('');
+  const [limit,setLimit]=useState(8);
 
   if (group.loading) return <Spinner />;
   if (group.error) return <ErrorBox error={group.error} onRetry={group.reload} />;
@@ -168,7 +170,7 @@ export function GroupPage({ id }) {
               const first = l.students[0];
               const scheduled = l.students.some((s) => s.status === 'scheduled');
               return (
-                <div key={l.starts_at} className="list-item">
+                <div key={l.starts_at} className="list-item lf-group-session">
                   <div className="time-chip">{time(l.starts_at)}</div>
                   <div className="list-main">
                     <div className="list-title">{relativeDay(l.starts_at)}, {dayMonth(l.starts_at)}</div>
@@ -177,8 +179,7 @@ export function GroupPage({ id }) {
                   <div className="row" style={{ gap: 6 }}>
                     {first && <Link to={`/lesson/${first.lesson_id}`} className="btn btn-secondary btn-sm">Комната</Link>}
                     {scheduled && <button className="btn btn-sm" onClick={() => setModal({ type: 'finish', session: l })}><Icon name="check" /> Завершить</button>}
-                    {scheduled && <button className="icon-btn" title="Отменить для всех" aria-label="Отменить для всех"
-                      onClick={act(() => api.cancelGroupLesson(g.id, l.starts_at), 'Занятие отменено для всех')}><Icon name="close" size={16} /></button>}
+                    <GroupSessionButton lesson={{...l,group_id:g.id}} onDone={group.reload}/>
                   </div>
                 </div>
               );
@@ -188,17 +189,19 @@ export function GroupPage({ id }) {
             <>
               <h2 className="section-title" style={{ margin: '24px 0 8px' }}>Прошедшие</h2>
               <div className="list">
-                {past.slice(0, 8).map((l) => (
-                  <div key={l.starts_at} className="list-item">
+                {past.slice(0, limit).map((l) => (
+                  <div key={l.starts_at} className="list-item lf-group-session">
                     <div className="list-main">
                       <div className="list-title">{shortDate(l.starts_at)}, {time(l.starts_at)}{l.topic ? ` · ${l.topic}` : ''}</div>
                       <div className="list-sub">
                         {l.students.map((s) => `${givenName(s.student_name)}: ${LESSON_STATUS[s.status]?.label.toLowerCase()}`).join(', ')}
                       </div>
                     </div>
+                    <GroupSessionButton lesson={{...l,group_id:g.id}} onDone={group.reload}/>
                   </div>
                 ))}
               </div>
+              {past.length>limit&&<button className="btn btn-secondary" onClick={()=>setLimit(n=>n+12)}>Показать ещё</button>}
             </>
           )}
         </section>

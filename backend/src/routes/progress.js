@@ -314,12 +314,13 @@ router.put(
       `INSERT INTO monthly_reports (student_id, month, summary, strengths, to_improve, plan_next)
        VALUES ($1, ($2 || '-01')::date, $3, $4, $5, $6)
        ON CONFLICT (student_id, month) DO UPDATE SET
-         summary = COALESCE(EXCLUDED.summary, monthly_reports.summary),
-         strengths = COALESCE(EXCLUDED.strengths, monthly_reports.strengths),
-         to_improve = COALESCE(EXCLUDED.to_improve, monthly_reports.to_improve),
-         plan_next = COALESCE(EXCLUDED.plan_next, monthly_reports.plan_next)
+         summary = CASE WHEN $7 THEN EXCLUDED.summary ELSE monthly_reports.summary END,
+         strengths = CASE WHEN $8 THEN EXCLUDED.strengths ELSE monthly_reports.strengths END,
+         to_improve = CASE WHEN $9 THEN EXCLUDED.to_improve ELSE monthly_reports.to_improve END,
+         plan_next = CASE WHEN $10 THEN EXCLUDED.plan_next ELSE monthly_reports.plan_next END
        RETURNING *, to_char(month, 'YYYY-MM') AS month_key`,
-      [b.student_id, b.month, b.summary ?? null, b.strengths ?? null, b.to_improve ?? null, b.plan_next ?? null]
+      [b.student_id, b.month, b.summary ?? null, b.strengths ?? null, b.to_improve ?? null, b.plan_next ?? null,
+       ...['summary','strengths','to_improve','plan_next'].map(k=>Object.hasOwn(b,k))]
     );
     console.log(`📝 Отчёт за ${b.month} (ученик #${b.student_id}) сохранён`);
     res.json(rows[0]);

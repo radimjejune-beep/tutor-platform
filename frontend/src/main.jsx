@@ -9,6 +9,7 @@ import './learning-workspace.css';
 import './refined-workspace.css';
 import './daylight.css';
 import './finish.css';
+import './workday.css';
 import { isAssetLoadError, reloadForNewVersion } from './version-recovery';
 import { installUpdateCheck } from './update-check.js';
 

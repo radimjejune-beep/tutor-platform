@@ -1,3 +1,4 @@
+import {printReport} from '../../print-report.js';
 import { BackLink } from '../../Shell';
 // pages/client/ReportView.jsx — ежемесячный отчёт преподавателя
 import { api } from '../../api';
@@ -23,7 +24,7 @@ export default function ReportView({ id }) {
     <>
       <BackLink to="/progress">Прогресс</BackLink>
       <article className="panel" style={{ maxWidth: 760, padding: '36px 40px' }}>
-        <div className="muted small">Отчёт преподавателя</div>
+        <div className="lf-spread"><div className="muted small">Отчёт преподавателя</div><button type="button" className="btn btn-secondary btn-sm" onClick={()=>printReport({name:d.student_name,month:d.month_key,fields:d,stats:s})}>Печать / PDF</button></div>
         <h1 className="page-title" style={{ marginTop: 6 }}>{monthName(d.month_key)}</h1>
         <div className="brand-rule" style={{ margin: '18px 0 24px' }} />
 

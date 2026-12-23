@@ -6,6 +6,22 @@ const router=express.Router(),tutor=requireRole('tutor'),student=requireRole('st
 router.use('/students/:studentId',asyncHandler(async(req,res,next)=>{const own=await query('SELECT 1 FROM students WHERE id=$1 AND tutor_id=$2',[Number(req.params.studentId)||0,req.user.tid]);if(!own.rowCount)return res.status(404).json({error:'Ученик не найден'});req.studySubject=await require('../learning/study-subjects').resolve(Number(req.params.studentId),req.user.tid,req.query.subject);next();}));
 const num=v=>{v=Number(v);if(!Number.isInteger(v)||v<1||v>2147483647)throw Object.assign(Error('Некорректный номер'),{status:400});return v;};
 const uuid=v=>{if(!z.string().uuid().safeParse(v).success)throw Object.assign(Error('Некорректный номер черновика'),{status:400});return v;};
+const noteRoute='/students/:studentId/teaching-notes';
+router.get(noteRoute,tutor,requireStudentAccess(),asyncHandler(async(req,res)=>{
+ const {rows}=await query('SELECT goal, interests, difficulties, revision FROM tutor_subject_notes WHERE tutor_id=$1 AND student_id=$2 AND subject=$3',[req.user.id,req.studentId,req.studySubject]);
+ res.set('Cache-Control','private, no-store').json(rows[0]||{goal:'',interests:'',difficulties:'',revision:0});
+}));
+const note=z.string().trim().max(1500);
+router.put(noteRoute,tutor,requireStudentAccess(),validateBody(z.object({goal:note,interests:note,difficulties:note,revision:z.number().int().nonnegative()}).strict()),asyncHandler(async(req,res)=>{
+ const {goal,interests,difficulties,revision}=req.body;
+ const args=[req.user.id,req.studentId,req.studySubject,goal,interests,difficulties];
+ const result=revision===0?
+   await query('INSERT INTO tutor_subject_notes(tutor_id,student_id,subject,goal,interests,difficulties) VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING RETURNING revision',args):
+   await query('UPDATE tutor_subject_notes SET goal=$4, interests=$5, difficulties=$6,revision=revision+1 WHERE tutor_id=$1 AND student_id=$2 AND subject=$3 AND revision=$7 RETURNING revision',[...args,revision]);
+ if(!result.rowCount)return res.status(409).json({error:'Записи изменены в другой вкладке. Скопируйте свои правки и откройте заново.'});
+ res.json(result.rows[0]);
+}));
+
 router.get('/students/:studentId',requireStudentAccess(),asyncHandler(async(req,res)=>res.json(await coach.profile(req.studentId,{query},req.studySubject))));
 router.post('/students/:studentId/reviews', requireRole('tutor','student'),requireStudentAccess(),validateBody(z.object({topic_id:d.topicKey}).strict()),asyncHandler(async(req,res)=>{if((require('../learning/grammar').byId.get(req.body.topic_id)?.subject||'Английский язык')!==req.studySubject)return res.status(422).json({error:'Выберите тему текущего направления'});res.json(await coach.start(req.studentId,req.body.topic_id,req.user));}));
 router.get('/reviews/:id',asyncHandler(async(req,res)=>{

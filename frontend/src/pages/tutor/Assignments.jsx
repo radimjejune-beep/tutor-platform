@@ -1,3 +1,5 @@
+import FeedbackShortcuts from '../../components/FeedbackShortcuts.jsx';
+import {nextReview} from '../../workday.js';
 import SmartSelect from '../../components/SmartSelect.jsx';
 import {reviewDestination} from '../../learning-flow.js';
 import {homeworkStarter,appendStarter,dateAfter} from '../../teacher-assistance.js';
@@ -226,6 +228,9 @@ function EditorForm({ lesson,isNew, students, assignment, presetStudentId, prese
       <form onSubmit={submit} className="assign-layout">
         <div className="stack">
           {lesson&&<LessonRecap lesson={lesson} tutor compact/>}
+          {lesson&&restoredAt&&!issued&&presetItems?.length>0&&JSON.stringify(base.items)!==JSON.stringify(f.items)&&<div className="lf-stamp small">Из черновика восстановлен другой набор упражнений. Текст задания останется при замене.
+            <button type="button" className="btn btn-secondary btn-sm" onClick={()=>setF({...f,items:base.items})}>Заменить упражнения на выбранные в уроке ({base.items.length})</button>
+          </div>}
           <FormulaBar />
           <section className="panel form">
             <Field label="Название">
@@ -492,7 +497,7 @@ function ReviewForm({ hw, assignment, items, results, reload }) {
   // Черновик комментария к работе: не пропадёт, если отвлечься и уйти со страницы
   const fkey = `review:${hw.id}`;
   const [feedback, setFeedback] = useState(() => readDraft(fkey)?.value ?? hw.tutor_feedback ?? '');
-  useDraftSave(fkey, feedback, feedback !== (hw.tutor_feedback || ''));
+  const {user}=useAuth();
   const gamesAvg = averageBest(items, results);
   // Подсказка оценки: тест и упражнения вместе
   const vocabPct = hw.vocab_result?.total ? Math.round((hw.vocab_result.correct / hw.vocab_result.total) * 100) : null;
@@ -500,11 +505,21 @@ function ReviewForm({ hw, assignment, items, results, reload }) {
   const suggested = auto.length ? Math.round(auto.reduce((a, b) => a + b, 0) / auto.length) : null;
   const [score, setScore] = useState(hw.score ?? suggested ?? '');
 
-  // Следующая работа на проверку в этом задании
-  const next = assignment.submissions.find((s) => s.status === 'submitted' && s.id !== hw.id);
-  const goNext = () => navigate(next ? `/homework/${assignment.id}/review/${next.id}` : `/homework/${assignment.id}`);
-
+  const queue=useLoad(()=>api.assignments(),[hw.id]);
+  const pref='lf-continuous:'+user.id;
+  const [continuous,setContinuous]=useState(()=>{try{return localStorage.getItem(pref)!=='off';}catch{return true;}});
+  const local=[{...assignment,recipients:assignment.submissions.map(s=>({...s,homework_id:s.id}))}];
+  const pending=nextReview(queue.data||local,hw.id,assignment.id,continuous&&hw.status==='submitted');
+  const next=pending[0];
+  const goNext=()=>navigate(next?`/homework/${next.assignment}/review/${next.id}`:`/homework/${assignment.id}`);
+  const changeFeedback=v=>{
+    const text=typeof v==='function'?v(feedback):v;
+    setFeedback(text);
+    if(text===(hw.tutor_feedback||''))clearDraft(fkey);
+    else writeDraft(fkey,text);
+  };
   const check = useSubmit(async () => {
+    if(score!==''&&(!Number.isInteger(Number(score))||score<0||score>100))throw Error('Введите целое число от 0 до 100');
     await api.updateHomework(hw.id, { status: 'checked', tutor_feedback: orNull(feedback), score: score === '' ? null : Number(score) });
     clearDraft(fkey);
     toast(`Проверено: ${hw.student_name}`);
@@ -584,16 +599,19 @@ function ReviewForm({ hw, assignment, items, results, reload }) {
             <input className="input" type="number" min={0} max={100} value={score} onChange={(e) => setScore(e.target.value)} style={{ maxWidth: 140 }} />
           </Field>
           <Field label="Комментарий ученику">
-            <textarea className="textarea" value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder="Что получилось, что поправить" />
+            <textarea className="textarea" value={feedback} onKeyDown={e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'&&!e.nativeEvent.isComposing&&!sendBack.busy)check.submit(e)}} onChange={(e) => changeFeedback(e.target.value)} placeholder="Что получилось, что поправить" />
           </Field>
+          <FeedbackShortcuts owner={user.id} feedback={feedback} setFeedback={changeFeedback}/>
+          {hw.status==='submitted'&&<label className="check"><input type="checkbox" checked={continuous} onChange={e=>{setContinuous(e.target.checked);try{localStorage.setItem(pref,e.target.checked?'on':'off')}catch{}}}/>Проверять подряд все задания</label>}
+          {queue.error&&continuous&&<button className="btn btn-quiet btn-sm" onClick={queue.reload}>Загрузить общую очередь заново</button>}
           {(check.error || sendBack.error) && <div className="alert">{check.error || sendBack.error}</div>}
-          <button type="button" className="btn" style={{ height: 46 }} disabled={check.busy} onClick={check.submit}>
+          <button type="button" className="btn" style={{ height: 46 }} title="⌘ / Ctrl + Enter в поле комментария" disabled={check.busy||sendBack.busy} onClick={check.submit}>
             {hw.status === 'checked' ? 'Сохранить оценку' : 'Проверено'}
           </button>
           {hw.status !== 'assigned' && (
-            <button type="button" className="btn btn-secondary" disabled={sendBack.busy} onClick={sendBack.submit}>Вернуть на доработку</button>
+            <button type="button" className="btn btn-secondary" disabled={check.busy||sendBack.busy} onClick={sendBack.submit}>Вернуть на доработку</button>
           )}
-          {next && <div className="small muted">Следующая работа: {next.student_name}</div>}
+          {next && <div className="lf-stamp small"><b>Дальше · {pending.length}</b>{next.student_name} · {next.title}<button className="btn btn-secondary btn-sm" type="button" disabled={check.busy||sendBack.busy} onClick={goNext}>Пропустить эту работу</button></div>}
           <Comments homeworkId={hw.id} />
         </aside>
       </div>

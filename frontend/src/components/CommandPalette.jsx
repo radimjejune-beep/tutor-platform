@@ -1,4 +1,5 @@
 // components/CommandPalette.jsx — быстрый поиск и действия (Ctrl+K / ⌘K или «/»)
+import {paymentIntent} from '../workday.js';
 import { givenName } from '../format';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
@@ -143,12 +144,17 @@ export default function CommandPalette({ open, onClose, role, nav }) {
       return commands.filter((c) => !c.secondary && (c.group === 'Недавние' || c.group !== 'Ученики' && c.group !== 'Группы'));
     }
 
+    const pay=tutor&&paymentIntent(q);
+    if(pay)return data.students.filter(s=>match(pay.name,s.full_name)).map(s=>({
+      label:'Оплата: '+s.full_name+' · '+pay.amount+' ₽', group:'Проверить перед сохранением', hint:s.subject||s.login,icon:'wallet',
+      run:()=>setModal({type:'payment',student:s,amount:pay.amount})
+    }));
     const list2 = commands.filter((c) => {
       const searchText = `${c.label} ${c.hint || ''} ${c.keywords || ''}`;
       return synonymMatch(q, searchText);
     });
     return list2.slice(0, 40);
-  }, [q, commands]);
+  }, [q, commands,tutor,data]);
 
   useEffect(() => {
     setSel(0);
@@ -183,7 +189,7 @@ export default function CommandPalette({ open, onClose, role, nav }) {
             <div className="palette-input">
               <Icon name="search" size={18} />
               <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={onKey} id="palette-q"
-                placeholder={tutor ? 'Ученик, группа или действие: «оплата Анна», «задание»' : 'Куда перейти?'} aria-label="Поиск" autoComplete="off" />
+                placeholder={tutor ? 'Ученик, группа или действие: «оплата Анна 1500», «задание»' : 'Куда перейти?'} aria-label="Поиск" autoComplete="off" />
               <kbd>Esc</kbd>
             </div>
             <div className="palette-list" ref={list} role="listbox" aria-label="Результаты поиска">
@@ -209,7 +215,7 @@ export default function CommandPalette({ open, onClose, role, nav }) {
       {modal?.type === 'lesson' && <NewLessonModal studentId={modal.studentId} onClose={closeModal} onSaved={() => { closeModal(); navigate('/schedule'); }} />}
       {modal?.type === 'student' && <StudentModal onClose={closeModal} onSaved={(s) => { closeModal(); navigate(`/students/${s.id}/access`); }} />}
       {modal?.type === 'payment' && (
-        <PaymentModal student={modal.student} onClose={closeModal} onSaved={closeModal} />
+        <PaymentModal initialAmount={modal.amount} student={modal.student} onClose={closeModal} onSaved={closeModal} />
       )}
     </>
   );

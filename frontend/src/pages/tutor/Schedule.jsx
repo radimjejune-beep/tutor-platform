@@ -1,8 +1,10 @@
+import Openings from '../../components/Openings.jsx';
+import GroupSession from '../../components/GroupSession.jsx';
 import SmartSelect from '../../components/SmartSelect.jsx';
 // pages/tutor/Schedule.jsx — расписание по неделям
 import { useState } from 'react';
 import { api } from '../../api';
-import { useLoad, Spinner, ErrorBox, Empty, Icon, Modal, navigate, useToast, useSubmit } from '../../ui';
+import { useLoad, Spinner, ErrorBox, Empty, Icon, Modal, useToast, useSubmit } from '../../ui';
 import WeekGrid from '../../components/WeekGrid';
 import { LessonModal, NewLessonModal } from './modals';
 import LessonsByDay from '../../components/LessonsByDay';
@@ -48,7 +50,7 @@ export default function TutorSchedule() {
       lessons.reload();
     }
   };
-  const openBlock = (b) => (b.group ? navigate(`/groups/${b.lesson.group_id}`) : setModal({ type: 'lesson', lesson: b.lesson }));
+  const openBlock = (b) => (b.group ? setModal({type:"group",lesson:b.lesson}) : setModal({ type: 'lesson', lesson: b.lesson }));
   const label =
     offset === 0 ? 'Эта неделя' : offset === 1 ? 'Следующая неделя' : offset === -1 ? 'Прошлая неделя' : `${dayMonth(from)} – ${dayMonth(new Date(to - 1))}`;
 
@@ -75,6 +77,7 @@ export default function TutorSchedule() {
             <button className={view === 'week' ? 'on' : ''} onClick={() => setView('week')}>Неделя</button>
             <button className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}>Список</button>
           </div>
+          <button className="btn btn-secondary" onClick={()=>setModal({type:'slots'})}>Свободное время</button>
           <button className="btn btn-secondary" onClick={() => setModal({ type: 'extend' })}>Продлить</button>
           <button className="btn" onClick={() => setModal({ type: 'new' })}><Icon name="plus" /> Занятие</button>
         </div>
@@ -96,10 +99,15 @@ export default function TutorSchedule() {
           <Empty title="На этой неделе занятий нет"
             action={<button className="btn" onClick={() => setModal({ type: 'new' })}>Добавить занятие</button>} />
         )}
-        {lessons.data?.length > 0 && <LessonsByDay lessons={lessons.data} onOpen={(l) => setModal({ type: 'lesson', lesson: l })} />}
+        {lessons.data?.length > 0 && <LessonsByDay lessons={lessons.data.filter(l=>!direction||l.subject===direction)} onOpen={l=>openBlock({lesson:l,group:Boolean(l.group_id)&&l.status!=='cancelled'})} />}
       </div>
 
-      {modal?.type === 'new' && <NewLessonModal defaultStart={modal.start} onClose={() => setModal(null)} onSaved={saved} />}
+      {modal?.type==='slots'&&<Openings week={from} onClose={()=>setModal(null)} onSelect={(start,duration)=>setModal({type:'new',start,duration})}/>}
+      {modal?.type==='group'&&<GroupSession lesson={modal.lesson} onClose={()=>setModal(null)} onDone={saved} onIndividual={id=>{
+        const lesson=lessons.data.find(l=>l.id===id);
+        if(lesson)setModal({type:'lesson',lesson});else saved();
+      }}/>}
+      {modal?.type === 'new'  && <NewLessonModal defaultDuration={modal.duration} defaultStart={modal.start} onClose={() => setModal(null)} onSaved={saved} />}
       {modal?.type === 'extend' && <ExtendModal onClose={() => setModal(null)} onDone={saved} />}
       {modal?.type === 'lesson' && <LessonModal lesson={modal.lesson} onClose={() => setModal(null)} onSaved={saved} />}
     </>

@@ -1,3 +1,4 @@
+import TeachingNotes from '../../components/TeachingNotes.jsx';
 import LessonTimeline from '../../components/LessonTimeline';
 import {splitLessons} from '../../learning-flow.js';
 import TopicEvidence from '../../components/TopicEvidence';
@@ -113,6 +114,7 @@ export default function StudentPage({ id, tab }) {
       </ScrollTabs>
 
       <StudyArea student={s} tutor>{active=><>
+      {tab === 'lessons' && <TeachingNotes key={active.id+active.subject} student={active}/>}
       {tab === 'lessons' && <LessonsTab student={active} onChange={student.reload} />}
       {tab === 'course' && <><CourseTab student={active} onChange={student.reload} /><SupplementaryCourses key={active.id} student={active} tutor/></>}
       {tab === 'words' && <><p><Link className="btn btn-secondary" to={`/word-check/new?student=${active.id}&subject=${encodeURIComponent(active.subject)}`}>Проверить слова онлайн</Link></p><WordsTab student={active} /></>}
@@ -300,7 +302,7 @@ function ReportsTab({ student }) {
         ))}
       </div>
       {modal && (
-        <ReportModal studentId={student.id} month={modal.month} report={modal.report || reports.find((r) => r.month_key === modal.month)}
+        <ReportModal studentName={student.full_name} studentId={student.id} month={modal.month} report={modal.report || reports.find((r) => r.month_key === modal.month)}
           onClose={() => setModal(null)} onSaved={() => { setModal(null); p.reload(); }} />
       )}
     </section>

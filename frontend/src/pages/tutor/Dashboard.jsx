@@ -8,7 +8,7 @@ import TeacherJournal from '../../components/TeacherJournal';
 import { DailyMethodTip } from '../Method';
 import { useState } from 'react';
 import { api } from '../../api';
-import { useLoad, Spinner, ErrorBox, Icon, Link } from '../../ui';
+import { Modal,useLoad, Spinner, ErrorBox, Icon, Link } from '../../ui';
 import { LessonModal, NewLessonModal } from './modals';
 import BookingRequests from '../../components/BookingRequests';
 import { TutorAnnouncements } from '../../components/Announcements';
@@ -94,6 +94,9 @@ export default function TutorDashboard() {
     return saved.anchor===todayISO() && /^20\d\d-\d\d-\d\d$/.test(saved.date) && Number.isFinite(Date.parse(saved.date)) ? saved.date : todayISO();
   });
   const { user } = useAuth();
+  const displayKey='lf-dashboard:'+user.id;
+  const [hidden,hide]=useState(()=>{try{return JSON.parse(localStorage.getItem(displayKey))||{}}catch{return {}}});
+  const display=next=>{hide(next);try{localStorage.setItem(displayKey,JSON.stringify(next))}catch{}};
   // Приветствие по имени из учётки (у «Преподаватель» — без имени)
   const firstName = user.full_name && user.full_name !== 'Преподаватель' ? user.full_name.split(/\s+/)[0] : '';
   const close = () => setModal(null);
@@ -120,14 +123,15 @@ export default function TutorDashboard() {
           <div className="lead" aria-live="polite">{cap(weekday(selectedDay))}, {dayMonth(selectedDay)}
             {date!==todayISO() && <button className="return-today" type="button" onClick={()=>setDate(todayISO())}>К сегодняшнему дню</button>}</div>
         </div>
-        <div className="row">
+        <div className="row wrap" style={{gap:8}}>
+          <button type="button" className="lf-view-day" onClick={()=>setModal({type:'display'})}>Вид дня</button>
           <button className="btn" onClick={() => setModal({ type: 'new' })}>
             <Icon name="plus" /> Занятие
           </button>
         </div>
       </div>
 
-      <TeacherJournal date={date} setDate={setDate} dashboard={d} attention={attention} onChanged={reload} onOpenLesson={l=>setModal({type:'lesson',lesson:l})}/>
+      <TeacherJournal date={date} setDate={setDate} dashboard={d} attention={hidden.attention?null:attention} onChanged={reload} onOpenLesson={l=>setModal({type:'lesson',lesson:l})}/>
       <details className="daylight-details"><summary>Сводка и быстрые действия</summary>      <section className="workspace-overview" aria-label="Сегодня в кабинете">
         <Link className="overview-card" to="/schedule"><div><span>Занятий сегодня</span><strong>{d.today.length}</strong></div><Icon name="calendar"/></Link>
         <Link className="overview-card" to="/homework?status=submitted"><div><span>Работ на проверке</span><strong>{a.homework_to_check.length}</strong></div><Icon name="check"/></Link>
@@ -140,7 +144,7 @@ export default function TutorDashboard() {
 
       <BookingRequests requests={d.booking_requests || []} cancellations={d.client_cancellations || []} onChanged={reload} />
 
-      <details className="daylight-details"><summary>Месячный отчёт</summary><div className="grid grid-main">        {/* Месяц */}
+      {!hidden.month&&<details className="daylight-details"><summary>Месячный отчёт</summary><div className="grid grid-main">        {/* Месяц */}
         {month.pending?<Spinner/>:month.locked?<section className="panel"><h2 className="section-title">Сводка дохода</h2><p className="muted">Месячный отчёт и доход за час доступны в тарифе «Репетитор».</p><Link className="btn btn-secondary" to="/settings/plan">Посмотреть тариф</Link></section>:month.error?<section className="panel"><h2 className="section-title">Сводка дохода</h2><ErrorBox error={month.error} onRetry={monthly.reload}/></section>:
         <section className="panel">
           <div className="panel-head">
@@ -163,10 +167,17 @@ export default function TutorDashboard() {
         </section>}
       </div>
 
-</details>
+</details>}
       <TutorAnnouncements />
-      <DailyMethodTip />
-      <LeagueBoard />
+      {!hidden.tips&&<DailyMethodTip />}
+      {!hidden.league&&<LeagueBoard />}
+      {modal?.type==='display'&&<Modal title="Что показывать на главной" onClose={close}>
+       <div className="lf-flow">
+       <p className="small muted">Настройки действуют в этом браузере. Расписание и заявки останутся на месте.</p>
+       {Object.entries({attention:'Требует внимания',month:'Месячный отчёт',tips:'Методические подсказки',league:'Таблица лиги'}).map(([k,label])=><label className="lf-task" key={k}><input type="checkbox" checked={!hidden[k]} onChange={()=>display({...hidden,[k]:!hidden[k]})}/>{label}</label>)}
+       <div className="lf-spread"><button type="button" className="btn btn-quiet" onClick={()=>display({})}>Показать всё</button>
+       <button type="button" className="btn" onClick={close}>Готово</button></div></div>
+      </Modal>}
 
       {modal?.type === 'new' && <NewLessonModal defaultStart={journalStart(date)} onClose={close} onSaved={saved} />}
       {modal?.type === 'lesson' && <LessonModal lesson={modal.lesson} onClose={close} onSaved={saved} />}

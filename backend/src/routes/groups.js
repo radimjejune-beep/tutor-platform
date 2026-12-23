@@ -83,10 +83,13 @@ router.get(
                        ORDER BY s.full_name) AS students
          FROM lessons l JOIN students s ON s.id = l.student_id
         WHERE l.group_id = $1 AND l.status <> 'cancelled'
-          AND l.starts_at >= NOW() - INTERVAL '30 days'
+          AND l.starts_at IN (
+            (SELECT DISTINCT starts_at FROM lessons WHERE group_id=$1 AND starts_at<NOW() AND status<>'cancelled' ORDER BY starts_at DESC LIMIT 100)
+            UNION ALL
+            (SELECT DISTINCT starts_at FROM lessons WHERE group_id=$1 AND starts_at>=NOW() AND status<>'cancelled' ORDER BY starts_at LIMIT 40)
+          )
         GROUP BY l.starts_at
-        ORDER BY l.starts_at
-        LIMIT 40`,
+        ORDER BY l.starts_at`,
       [id]
     );
     res.json({ ...rows[0], lessons });
@@ -242,17 +245,20 @@ router.patch('/:id/lessons/plan',validateBody(z.object({starts_at:iso,private_no
  if(!rowCount)return res.status(404).json({error:'Занятие группы не найдено'});res.json({updated:rowCount,private_notes:req.body.private_notes||null});
 }));
 
-// Отменить групповое занятие для всех
-router.post(
-  '/:id/lessons/cancel',
-  validateBody(z.object({ starts_at: iso }).strict()),
-  asyncHandler(async (req, res) => {
-    const { rows } = await query(
-      `UPDATE lessons SET status = 'cancelled' WHERE group_id = $1 AND starts_at = $2 AND status = 'scheduled' AND NOT charged RETURNING student_id`,
-      [Number(req.params.id), req.body.starts_at]
-    );
-    for (const r of rows) notify.toStudent(r.student_id, { kind: 'lesson_cancelled', title: 'Занятие группы отменено', body: notify.when(req.body.starts_at), link: '/schedule' });
-    res.json({ cancelled: rows.length });
+const {sessionRows,preview,cancelSession}=require('../services/group-session');
+router.get('/:id/lessons/session',asyncHandler(async(req,res)=>{
+  const at=iso.safeParse(req.query.starts_at);
+  if(!at.success)return res.status(400).json({error:'Нужна дата занятия'});
+  const rows=await sessionRows({query},req.user.id,Number(req.params.id),at.data);
+  res.set('Cache-Control','private, no-store').json(preview(rows));
+}));
+router.post('/:id/lessons/cancel',
+  validateBody(z.object({starts_at:iso,revision:z.string().min(1).max(50000).optional()}).strict()),
+  asyncHandler(async(req,res)=>{
+    const {starts_at,revision}=req.body;
+    const {recipients,...result}=await transaction(client=>cancelSession(client,req.user.id,Number(req.params.id),starts_at,revision));
+    for(const id of recipients)notify.toStudent(id,{kind:'lesson_cancelled',title:'Занятие группы отменено',body:notify.when(starts_at),link:'/schedule'});
+    res.json(result);
   })
 );
 
@@ -276,9 +282,10 @@ router.post(
   asyncHandler(async (req, res) => {
     const id = Number(req.params.id);
     const b = req.body;
-    const { rows: ls } = await query('SELECT id, student_id FROM lessons WHERE group_id = $1 AND starts_at = $2', [id, b.starts_at]);
-    if (!ls.length) return res.status(404).json({ error: 'Занятие не найдено' });
     const results = await transaction(async (client) => {
+      const rows=await sessionRows(client,req.user.id,id,b.starts_at,true);
+      const ls=rows.filter(l=>l.status!=='cancelled');
+      if(!ls.length)throw Object.assign(new Error('Занятие отменено. Обновите расписание.'),{status:409});
       const out = [];
       for (const l of ls) {
         const status = b.attendance[l.student_id] || 'done';
@@ -286,7 +293,7 @@ router.post(
       }
       return out;
     });
-    results.forEach(notifyFinished);
+    results.forEach(result=>notifyFinished(result));
     console.log(`✅ Групповое занятие (группа #${id}) завершено: ${results.length} уч.`);
     res.json({ finished: results.length, homework: results.filter((r) => r.assignment).length });
   })

@@ -1,3 +1,5 @@
+import {stages} from '../workday.js';
+import {GroupSessionButton} from './GroupSession.jsx';
 // components/TodayLessons.jsx — экран «Сегодня»: всё, что нужно перед каждым уроком, в одной карточке
 import { useState } from 'react';
 import { Link, Icon, Badge, Empty } from '../ui';
@@ -36,7 +38,7 @@ export default function TodayLessons({ lessons, onChanged, onOpenLesson,journal=
         r.type === 'one' ? (
           <TodayCard key={r.l.id} l={r.l} current={current?.id === r.l.id} onFinish={() => setFinishing({ one: r.l })} onOpen={() => onOpenLesson(r.l)} journal={journal} onPlan={()=>onPlan?.(r.l)} />
         ) : (
-          <GroupCard key={r.key} s={r} current={r.members.some((m) => m.id === current?.id)} onFinish={() => setFinishing({ group: r })} journal={journal} onPlan={()=>onPlan?.(r.l)} />
+          <GroupCard onChanged={onChanged} key={r.key} s={r} current={r.members.some((m) => m.id === current?.id)} onFinish={() => setFinishing({ group: r })} journal={journal} onPlan={()=>onPlan?.(r.l)} />
         )
       )}
       {finishing?.one && (
@@ -100,6 +102,13 @@ function TodayCard({ l, current, onFinish, onOpen,journal,onPlan }) {
         {journal&&actions}
         {journal&&<JournalLessonNotes lesson={l} onPlan={onPlan}/>}
         <Brief className={journal?'journal-context':undefined}>{journal&&<summary>Подготовка: прошлый урок, задания и словарь</summary>}<dl className="brief">
+          {scheduled&&<div>
+            <dt>План на {l.duration_min} мин</dt>
+            <dd>{stages(l.duration_min).map(([title,n],i)=>{
+              const first=l.warmup_result?.missed?.length?'Ошибки разминки':l.homework?.some(h=>h.status==='submitted')?'Разбор домашки':v.due?'Карточки':'Повторение';
+              return (i?title:first)+' · '+n+' мин';
+            }).join('   /   ')}</dd>
+          </div>}
           {prev && (
             <div>
               <dt>В прошлый раз, {shortDate(prev.starts_at)}</dt>
@@ -162,7 +171,7 @@ function TodayCard({ l, current, onFinish, onOpen,journal,onPlan }) {
   );
 }
 
-function GroupCard({ s, current, onFinish,journal,onPlan }) {
+function GroupCard({ onChanged,s, current, onFinish,journal,onPlan }) {
   const Brief=journal?'details':'div';
   const Agenda=journal?'details':'div';
   const l = s.l;
@@ -174,6 +183,7 @@ function GroupCard({ s, current, onFinish,journal,onPlan }) {
           )}
           <Link to={`/lesson/${l.id}`} className="btn btn-secondary btn-sm">{journal&&<Icon name="play" size={16}/>} {journal?'Открыть урок':'Комната урока'}</Link>
           {scheduled && <button className="btn btn-secondary btn-sm" onClick={onFinish}><Icon name="check" /> Завершить</button>}
+          <GroupSessionButton lesson={l} onDone={onChanged}/>
         </div>);
   return (
     <article className={`today-card ${current ? 'current' : ''} ${scheduled ? '' : 'past'}`}>

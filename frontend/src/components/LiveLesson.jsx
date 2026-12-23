@@ -27,7 +27,7 @@ export default function LiveLesson({lesson,onActive}) {
     if(retryStart.current?.item_id!==item)retryStart.current={item_id:item,request_key:crypto.randomUUID()};
     try{await api.liveStart(lesson.id,retryStart.current);retryStart.current=null;accept(await api.liveState(lesson.id));}catch(e){setError(e.message);}finally{setBusy(false);}};
   const end=async()=>{setBusy(true);try{await api.liveEnd(lesson.id,session.id);accept(await api.liveState(lesson.id));}catch(e){setError(e.message);}finally{setBusy(false);}};
-  const response=state?.responses.find(r=>r.student_id===Number(pupil))||state?.responses[0];
+  const response=state?.responses?.find(r=>r.student_id===Number(pupil))||state?.responses?.[0];
   return <section className="panel live-panel" aria-label="Совместное упражнение">
     <div className="row-between wrap"><div><div className="meta-label">Совместное упражнение</div><h2 className="section-title">{active?session.title:session?'Упражнение завершено':'Решаем вместе'}</h2></div><span className="small muted" role="status">{network}</span></div>
     {teacher&&<><p className="small muted">Запустите упражнение — оно появится в комнате ученика. Вы будете видеть его ответы по мере заполнения.</p>

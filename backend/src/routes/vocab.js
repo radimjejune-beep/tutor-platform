@@ -207,11 +207,11 @@ const personalWordSchema = wordSchema.extend({
 router.post(
   '/',
   tutorOnly,
-  validateBody(z.object({ student_id: z.number().int().positive(), items: z.array(wordSchema).min(1).max(300),subject:z.string().trim().min(1).max(255).optional() }).strict()),
+  validateBody(z.object({ student_id: z.number().int().positive(), items: z.array(wordSchema).min(1).max(300),repeat_mistake:z.boolean().optional(),subject:z.string().trim().min(1).max(255).optional() }).strict()),
   asyncHandler(async (req, res) => {
     const { rows } = await query('SELECT id FROM students WHERE id = $1 AND tutor_id = $2', [req.body.student_id, req.user.id]);
     if (!rows[0]) return res.status(404).json({ error: 'Ученик не найден' });
-    const added = await addWords({ query }, req.body.student_id, req.body.items, 'tutor',null,await studySubjects.resolve(req.body.student_id,req.user.tid,req.body.subject));
+    const added = await addWords({ query }, req.body.student_id, req.body.items, req.body.repeat_mistake?'mistake':'tutor',null,await studySubjects.resolve(req.body.student_id,req.user.tid,req.body.subject));
     res.status(201).json({ added, total: req.body.items.length });
   })
 );

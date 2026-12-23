@@ -1,0 +1,263 @@
+.lf-session,
+.lf-flow {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lf-session p,
+.lf-flow p {
+  margin: 0;
+}
+.lf-stamp {
+  display: grid;
+  gap: 4px;
+  background: linear-gradient(110deg, #f2ecfb, #fff1e7);
+  padding: 18px;
+  border-radius: 16px;
+}
+.lf-stamp strong {
+  font:
+    800 21px/1.25 Manrope,
+    var(--sans);
+  letter-spacing: -0.025em;
+}
+.lf-impact,
+.lf-spread {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+}
+.lf-impact {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.lf-impact span {
+  display: grid;
+  gap: 4px;
+}
+.lf-impact small {
+  color: var(--muted);
+}
+.lf-impact strong {
+  font-size: 14px;
+  color: var(--green-deep);
+}
+.lf-session .modal-actions {
+  flex-wrap: wrap;
+}
+.lf-group-session {
+  flex-wrap: wrap;
+}
+.lf-group-session .list-main {
+  min-width: 140px;
+}
+.lf-group-session > .row {
+  flex-wrap: wrap;
+}
+@media (max-width: 600px) {
+  .lf-session .modal-actions .btn {
+    width: 100%;
+  }
+  .lf-group-session > .row {
+    width: 100%;
+  }
+}
+.lf-desk {
+  margin: 20px 0;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 9px 28px #57353007;
+}
+.lf-toggle {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 20px 24px;
+  text-align: left;
+  gap: 14px;
+  background: linear-gradient(110deg, #fff1de, #fce9e7 45%, #f2edff);
+}
+.lf-toggle span:first-child {
+  display: grid;
+  gap: 5px;
+}
+.lf-toggle small {
+  font-size: 12px;
+  font-weight: 700;
+  color: #705156;
+}
+.lf-toggle strong {
+  font: 800 22px/1.22 var(--sans);
+  letter-spacing: -0.03em;
+}
+.lf-toggle span:last-child {
+  font-weight: 700;
+  font-size: 14px;
+}
+.lf-toggle b {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: white;
+  width: 28px;
+  height: 28px;
+  margin-left: 6px;
+}
+.lf-desk-body {
+  padding: 22px;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  align-items: start;
+}
+.lf-desk .lf-flow,
+.lf-timer {
+  font-size: 14px;
+}
+.lf-desk .textarea {
+  min-height: 85px;
+}
+.lf-private {
+  border-left: 3px solid #efb27b;
+  padding-left: 12px;
+  white-space: pre-line;
+}
+.lf-timer {
+  display: grid;
+  gap: 10px;
+}
+.lf-phases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.lf-phases button,
+.lf-phrase button {
+  font: inherit;
+  cursor: pointer;
+  background: #f7f5f2;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 10px;
+  color: inherit;
+  transition: background 0.18s;
+}
+.lf-phases button {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 700;
+}
+.lf-phases small {
+  display: block;
+  font-weight: 500;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.lf-timer time {
+  font: 700 28px/1 var(--sans);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.lf-phases button[aria-pressed='true'],
+.lf-task:has(:checked) {
+  background: #f2edff;
+  color: #513781;
+  border-color: #d7c7ee;
+}
+.lf-phases button:hover,
+.lf-phrase button:hover,
+.lf-task:hover {
+  background: #fff0e8;
+  color: #7a2e31;
+}
+.lf-task,
+.lf-phrase {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  min-width: 0;
+}
+.lf-task {
+  border-radius: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+}
+.lf-task input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: #74459b;
+}
+.lf-disclosure {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0 12px;
+  min-width: 0;
+}
+.lf-disclosure summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 0;
+}
+.lf-disclosure[open] summary {
+  margin-bottom: 6px;
+}
+.lf-phrase button {
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.lf-phrase button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.lf-phrase button:last-child:not(:first-child) {
+  font-size: 18px;
+}
+.lf-desk button:focus-visible,
+.lf-disclosure button:focus-visible {
+  outline: 3px solid #996295;
+  outline-offset: -3px;
+}
+@media (max-width: 600px) {
+  .lf-toggle,
+  .lf-desk-body {
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lf-desk-body,
+  .lf-session {
+    animation: lf-enter 0.19s ease-out;
+  }
+  @keyframes lf-enter {
+    from {
+      opacity: 0.15;
+      transform: translateY(-4px);
+    }
+  }
+}
+
+.lf-view-day {
+  color: var(--green-deep);
+  min-height:44px;
+  font:700 14px var(--sans);
+  padding:0 10px;
+  border-radius:14px;
+  border:1px solid transparent;
+  background:transparent;
+  cursor:pointer;
+}
+.lf-view-day:hover, .lf-view-day:focus-visible{border-color:var(--line);background:white}

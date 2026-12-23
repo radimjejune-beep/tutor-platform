@@ -1,3 +1,5 @@
+import LessonDesk,{useLessonDesk} from '../components/LessonDesk.jsx';
+import GroupSession from '../components/GroupSession.jsx';
 import {LessonRecap} from '../components/LessonRecap';
 import { BackLink } from '../Shell';
 // pages/LessonRoom.jsx — комната урока: звонок, доска и задачи урока
@@ -35,6 +37,8 @@ export function boardEmbed(url) {
 export default function LessonRoom({ id }) {
   const { user } = useAuth();
   const isTutor = user.role === 'tutor';
+  const desk=useLessonDesk(id,isTutor);
+  const [session,setSession]=useState(false);
   const toast = useToast();
   const room = useLoad(() => Promise.all([api.lessonRoom(id), api.gameResults({ lesson_id: id }).catch(() => [])]), [id]);
   const [picking, setPicking] = useState(false);
@@ -97,6 +101,9 @@ export default function LessonRoom({ id }) {
       </div>
 
       {isTutor&&l.status==='scheduled'&&<p><Link className="btn btn-secondary" to={`/word-check/new?lesson=${l.id}`}>Проверить слова онлайн</Link></p>}
+      {isTutor&&l.status==='scheduled'&&!l.group_id&&<LessonDesk key={l.id} lesson={l} desk={desk} finish={()=>setFinishing(true)}/>}
+      {isTutor&&l.group_id&&l.status!=='cancelled'&&<div className="lf-stamp"><div className="lf-spread"><b>{l.group_name} · материалы ученика {l.student_name}</b><button className="btn" onClick={()=>setSession(true)}>Занятие всей группы</button></div></div>}
+      {session&&isTutor&&l.group_id&&<GroupSession lesson={l} onClose={()=>setSession(false)} onDone={()=>{setSession(false);room.reload()}}/>}
       <LessonRecap lesson={l} tutor={isTutor}/>
       {!isTutor && <div style={{ marginTop: 20 }}><WarmupBanner lesson={l} studentId={l.student_id} onDone={room.reload} /></div>}
 
@@ -120,7 +127,7 @@ export default function LessonRoom({ id }) {
             )}
             {!l.unit && <Link to={`/students/${l.student_id}/course`} className="btn btn-secondary btn-sm">Выбрать курс</Link>}
             <button type="button" className="btn btn-secondary btn-sm" onClick={()=>setEditingNotes(true)}>{l.status==='scheduled'?'План и заметки':'Редактировать итоги'}</button>
-            {l.status === 'scheduled' && <button className="btn btn-sm" onClick={() => setFinishing(true)}><Icon name="check" /> Завершить урок</button>}
+            {l.status === 'scheduled' && <button className="btn btn-sm" onClick={() => setFinishing(true)}><Icon name="check" /> {l.group_id?"Отметить только этого ученика":"Завершить урок"}</button>}
           </div>
         </section>
       )}
@@ -177,8 +184,8 @@ export default function LessonRoom({ id }) {
 
       {editingNotes&&<LessonNotesModal lesson={l} onClose={()=>setEditingNotes(false)} onSaved={()=>{setEditingNotes(false);room.reload();}}/>}
       {finishing && (
-        <FinishLessonModal lesson={l} unit={l.unit} onClose={() => setFinishing(false)}
-          onDone={() => { setFinishing(false); room.reload(); }} />
+        <FinishLessonModal desk={desk.data} lesson={l} unit={l.unit} onClose={() => setFinishing(false)}
+          onDone={() => { desk.reset(); setFinishing(false); room.reload(); }} />
       )}
 
       {picking && (

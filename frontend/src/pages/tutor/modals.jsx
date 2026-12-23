@@ -1,3 +1,6 @@
+import {GroupSessionButton} from '../../components/GroupSession.jsx';
+import {monthlyDraft} from '../../workday.js';
+import {printReport} from '../../print-report.js';
 import LessonSubjectField from '../../components/LessonSubjectField';
 // pages/tutor/modals.jsx — формы преподавателя в модальных окнах
 import { useState } from 'react';
@@ -27,7 +30,7 @@ function Actions({ onClose, busy, label, children }) {
 /* ============================================================
    Новое занятие (или серия)
    ============================================================ */
-export function NewLessonModal({ studentId, groupId: fixedGroup, defaultStart, onClose, onSaved }) {
+export function NewLessonModal({ studentId, groupId: fixedGroup, defaultDuration, defaultStart, onClose, onSaved }) {
   const toast = useToast();
   const students = useLoad(() => (studentId ? api.student(studentId).then(student=>[student]) : api.students()), [studentId]);
   const groups = useLoad(() => (studentId ? Promise.resolve([]) : api.groups().catch(() => [])), []);
@@ -41,7 +44,7 @@ export function NewLessonModal({ studentId, groupId: fixedGroup, defaultStart, o
   const [f, setF] = useState({
     student_id: fixedGroup ? `g${fixedGroup}` : studentId || '',
     starts_at: toLocalInput(start),
-    duration_min: '',
+    duration_min: defaultDuration||'',
     price: '',
     topic: '',
     private_notes:'',
@@ -225,13 +228,14 @@ export function LessonModal({ lesson, onClose, onSaved }) {
       </p>
       <div className="row wrap" style={{ gap: 8, marginTop: -4, marginBottom: 18 }}>
         <a className="btn btn-sm" href={`#/lesson/${lesson.id}`} onClick={onClose}><Icon name="board" /> Комната урока</a>
+        {lesson.group_id&&lesson.status!=='cancelled'&&<GroupSessionButton lesson={lesson} onDone={onSaved} label="Отменить для всей группы"/>}
         {(lesson.join_link || lesson.call_link) && (
           <a className="btn btn-secondary btn-sm" href={lesson.join_link || lesson.call_link} target="_blank" rel="noreferrer"><Icon name="video" /> Звонок</a>
         )}
       </div>
       <form className="form" onSubmit={submit}>
         {!lesson.group_id&&<LessonSubjectField studentId={lesson.student_id} value={f.subject} onChange={subject=>setF({...f,subject})}/>}
-        <Field label="Как прошло">
+        <Field label={lesson.group_id?"Как прошло у этого ученика":"Как прошло"}>
           <div className="row wrap" style={{ gap: 8 }}>
             {STATUS_ORDER.map((s) => (
               <button key={s} type="button"
@@ -622,10 +626,10 @@ export function SubscriptionModal({ student, onClose, onSaved }) {
   );
 }
 
-export function PaymentModal({ student, payment, onClose, onSaved }) {
+export function PaymentModal({ student, initialAmount, payment, onClose, onSaved }) {
   const toast = useToast();
   const [f, setF] = useState({
-    amount: payment?.amount || '',
+    amount: payment?.amount || initialAmount || '',
     paid_on: payment?.paid_on?.slice(0, 10) || todayISO(),
     receipt_url: payment?.receipt_url || '',
     comment: payment?.comment || '',
@@ -647,7 +651,7 @@ export function PaymentModal({ student, payment, onClose, onSaved }) {
   });
 
   return (
-    <Modal title={payment ? 'Оплата' : 'Новая оплата'} onClose={onClose}>
+    <Modal title={payment ? 'Оплата' : 'Новая оплата · '+student.full_name} onClose={onClose}>
       <form className="form" onSubmit={submit}>
         <div className="form-row">
           <Field label="Сумма, ₽">
@@ -715,7 +719,8 @@ export function TopicsModal({ studentId,subject,onClose, onSaved }) {
 /* ============================================================
    Ежемесячный отчёт
    ============================================================ */
-export function ReportModal({ studentId, month, report, onClose, onSaved }) {
+export function ReportModal({ studentId, studentName, month, report, onClose, onSaved }) {
+  const {user}=useAuth();
   const toast = useToast();
   const stats = useLoad(() => api.monthStats(studentId, month), [studentId, month]);
   const [f, setF] = useState({
@@ -726,6 +731,7 @@ export function ReportModal({ studentId, month, report, onClose, onSaved }) {
   });
 
   const save = async (publish) => {
+    if(!Object.values(f).some(v=>v.trim()))throw Error('Сначала заполните отчёт');
     const saved = await api.saveReport({
       student_id: studentId,
       month,
@@ -735,7 +741,7 @@ export function ReportModal({ studentId, month, report, onClose, onSaved }) {
       plan_next: orNull(f.plan_next),
     });
     if (publish !== undefined) await api.updateReport(saved.id, { published: publish });
-    toast(publish ? 'Отчёт опубликован, его видят ученик и родители' : 'Черновик сохранён');
+    toast(publish || report?.published ? 'Отчёт опубликован, его видят ученик и родители' : 'Черновик сохранён');
     onSaved();
   };
   const draft = useSubmit(() => save());
@@ -753,7 +759,19 @@ export function ReportModal({ studentId, month, report, onClose, onSaved }) {
           {s.topics_completed?.length > 0 && <Badge>Пройдено тем: {s.topics_completed.length}</Badge>}
         </div>
       )}
+      {stats.error&&<ErrorBox error={stats.error} onRetry={stats.reload}/>}
       <div className="form">
+        <div className="lf-stamp">
+          <b>{studentName} · {month} · все предметы</b>
+          <div className="lf-spread">
+            <button type="button" disabled={!s || Object.values(f).every(v=>v.trim())} className="btn btn-secondary btn-sm" onClick={()=>{
+              const fill=monthlyDraft(s);
+              setF(old=>Object.fromEntries(Object.entries(old).map(([key,v])=>[key,v.trim()?v:fill[key]])));
+            }}>Заполнить по статистике</button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={()=>printReport({name:studentName,author:user.full_name,month,fields:f,stats:s})}>Печать / PDF</button>
+          </div>
+          <span className="small muted">Заполнятся только пустые поля. Проверьте текст перед публикацией.</span>
+        </div>
         <Field label="Общий итог">
           <textarea className="textarea" value={f.summary} onChange={(e) => setF({ ...f, summary: e.target.value })} autoFocus />
         </Field>
@@ -771,8 +789,8 @@ export function ReportModal({ studentId, month, report, onClose, onSaved }) {
         {(draft.error || publish.error) && <div className="alert">{draft.error || publish.error}</div>}
         <div className="modal-actions">
           <button type="button" className="btn btn-secondary" onClick={onClose}>Отмена</button>
-          <button type="button" className="btn btn-secondary" disabled={draft.busy} onClick={draft.submit}>Сохранить черновик</button>
-          <button type="button" className="btn" disabled={publish.busy} onClick={publish.submit}>Опубликовать</button>
+          <button type="button" className="btn btn-secondary" disabled={draft.busy||publish.busy} onClick={draft.submit}>{report?.published?"Сохранить изменения":"Сохранить черновик"}</button>
+          <button type="button" className="btn" disabled={draft.busy||publish.busy} onClick={publish.submit}>Опубликовать</button>
         </div>
       </div>
     </Modal>
