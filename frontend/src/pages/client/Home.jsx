@@ -16,15 +16,17 @@ import { time, dayMonth, relativeDay, rub, shortDate, monthName, lessonsWord, HW
 
 export default function ClientHome({ student, isParent }) {
   const subj = useSubject(student.subject);
-  const dash = useLoad(() => Promise.all([api.dashboard({student_id:student.id,subject:student.subject}), api.finance(student.id)]), [student.id,student.subject]);
+  const dash = useLoad(() => api.dashboard({student_id:student.id,subject:student.subject}), [student.id,student.subject]);
+  const finance = useLoad(() => api.finance(student.id), [student.id]);
 
   if (dash.loading) return <Spinner />;
   if (dash.error) return <ErrorBox error={dash.error} onRetry={dash.reload} />;
 
-  const [d, fin] = dash.data;
-  const s = d.students.find((x) => x.student.id === student.id) || d.students[0];
+  const d = dash.data;
+  const s = d.students.find((x) => x.student.id === student.id);
+  if (!s) return <ErrorBox error="Нет данных выбранного ученика. Обновите кабинет." onRetry={dash.reload}/>;
   const next = s.upcoming[0];
-  const activeSub = fin.subscriptions.find((x) => x.status === 'active');
+  const activeSub = finance.data?.subscriptions?.find((x) => x.status === 'active');
   const firstName = givenName(s.student.full_name);
   const openHw = prioritizeHomework(s.homework).filter(h=>h.status==='assigned');
   const submittedCount=s.homework.filter(h=>h.status==='submitted').length;
@@ -33,17 +35,17 @@ export default function ClientHome({ student, isParent }) {
     <>
       <div className="page-head">
         <div>
-          <h1 className="page-title">{isParent ? firstName : `Привет, ${firstName}`}</h1>
+          <h1 className="page-title">{isParent ? 'Обзор обучения' : `Привет, ${firstName}`}</h1>
           <div className="lead">{[s.student.level, s.unit ? `${s.unit.course_title}, ${[s.unit.code, s.unit.title].filter(Boolean).join(' ')}` : s.student.textbook].filter(Boolean).join(', ') || subj.subject}{s.student.goal ? `. ${s.student.goal}` : ''}</div>
         </div>
         <Link className="btn btn-secondary btn-sm" to="/marketplace/mine">Мои курсы</Link>
       </div>
 
       <ClientAnnouncements />
-      <WarmupBanner lesson={next} studentId={student.id} onDone={dash.reload} />
+      {!isParent && <WarmupBanner lesson={next} studentId={student.id} onDone={dash.reload} />}
       <div className="grid grid-main">
         {/* Следующее занятие */}
-        <section className="hero">
+        <section className="hero study-next">
           <div className="hero-label">Следующее занятие</div>
           {next ? (
             <>
@@ -102,6 +104,7 @@ export default function ClientHome({ student, isParent }) {
         {/* Абонемент */}
         <details className="client-finance-disclosure" open={isParent}><summary>Оплаты и абонемент</summary>
         <section className="panel">
+          {finance.loading ? <Spinner/> : finance.error ? <ErrorBox error={finance.error} onRetry={finance.reload}/> : <>
           <h2 className="section-title">{activeSub ? 'Абонемент' : 'Оплата'}</h2>
           {activeSub ? (
             <>
@@ -126,7 +129,7 @@ export default function ClientHome({ student, isParent }) {
           {activeSub && s.finance.balance < 0 && (
             <div className="alert" style={{ marginTop: 12 }}>К оплате: {rub(-s.finance.balance)}</div>
           )}
-          <Link to="/payments" className="small" style={{ display: 'inline-block', marginTop: 14 }}>История оплат</Link>
+          <Link to="/payments" className="small" style={{ display: 'inline-block', marginTop: 14 }}>История оплат</Link></>}
         </section>
         </details>
         {/* Прогресс и отчёт */}
@@ -163,7 +166,7 @@ export default function ClientHome({ student, isParent }) {
       <section className="client-practice" aria-label="Самостоятельная практика">
       <MotivationCard studentId={student.id} compact />
 
-      {s.vocab?.due > 0 && (
+      {!isParent && s.vocab?.due > 0 && (
         <Link to="/words" className="words-strip">
           <span>
             <span className="meta-label">Словарь</span>
@@ -173,10 +176,12 @@ export default function ClientHome({ student, isParent }) {
         </Link>
       )}
 
+      {!isParent && <>
       <CoachSummary key={student.id} studentId={student.id} subject={student.subject}/>
       {student.subject==='Английский язык'&&<SelfStudyStrip studentId={student.id}/>}
       <Recommendations studentId={student.id} compact />
 
+      </>}
       </section>
       <TelegramCard />
     </>

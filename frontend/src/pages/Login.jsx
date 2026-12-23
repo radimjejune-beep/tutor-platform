@@ -14,16 +14,12 @@ function AuthLayout({ children }) {
     <div className="auth">
       <div className="auth-mobile-brand"><Link to="/" className="brand-name" aria-label="Lessonfold — на главную"><img className="brand-symbol" src="/icon.svg" alt=""/>{BRAND.name}</Link></div>
       <div className="auth-art">
-        <div>
-          <div className="brand-name" style={{ fontSize: 30 }}>{BRAND.name}</div>
-          <div className="brand-rule" />
+        <Link to="/" className="brand-name"><img src="/icon.svg" alt=""/>{BRAND.name}</Link>
+        <div className="entry-illustration">
+          <div className="auth-quote">У каждого свой <span>ритм учёбы.</span></div>
+          <img src="/design/daylight-fold.png" alt="" decoding="async"/>
         </div>
-        <div className="auth-quote">
-          Каждое занятие, задание и шаг вперёд в одном месте
-        </div>
-        <div style={{ color: 'rgba(255,255,255,.7)', fontSize: 14, position: 'relative' }}>
-          {BRAND.tagline}
-        </div>
+        <div className="entry-caption">Занятия <i/> Задания <i/> Прогресс</div>
       </div>
       <div className="auth-form-wrap">
         <div className="auth-card">{children}</div>
@@ -34,6 +30,7 @@ function AuthLayout({ children }) {
 
 export function Login() {
   const { login } = useAuth();
+  const [visible,setVisible]=useState(false);
   const [form, setForm] = useState({ login: '', password: '' });
   const { busy, error, submit } = useSubmit(() => login(form.login.trim(), form.password));
   const reg = useLoad(() => api.registrationStatus().catch(() => ({ open: false })), []);
@@ -42,9 +39,12 @@ export function Login() {
     <AuthLayout>
       <Link to="/" className="btn btn-quiet btn-sm auth-back" style={{ marginLeft: -10, marginBottom: 14 }}>← На главную</Link>
       <h1 className="page-title">Вход в кабинет</h1>
-      <p className="muted" style={{ margin: '8px 0 28px' }}>
-        Входите по почте или логину. Ученикам и родителям доступ выдаёт преподаватель; для самостоятельных курсов можно создать свой аккаунт.
-      </p>
+      <p className="entry-intro">Введите данные своего аккаунта.</p>
+      <details className="entry-help">
+        <summary>Как войти ученику или родителю?</summary>
+        <p>Используйте логин, который выдал преподаватель именно вам. Для просмотра результатов ребёнка войдите с родительским логином. Выполнять задания нужно из кабинета ученика.</p>
+        <p>Если к аккаунту не привязана почта, новый пароль выдаст преподаватель.</p>
+      </details>
       <form className="form" onSubmit={submit}>
         <Field label="Почта или логин">
           <input
@@ -60,30 +60,32 @@ export function Login() {
           />
         </Field>
         <Field label="Пароль">
-          <input
+          <div className="entry-password"><input
             className="input"
-            type="password"
+            type={visible?"text":"password"}
             autoComplete="current-password"
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
             required
           />
+          <button type="button" aria-label={visible?'Скрыть пароль':'Показать пароль'} onClick={()=>setVisible(v=>!v)}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+              <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>{visible&&<path d="M3 3l18 18"/>}
+            </svg>
+          </button></div>
         </Field>
-        {error && <div className="alert">{error}</div>}
-        <button className="btn" disabled={busy} style={{ marginTop: 6, height: 48 }}>
+        <Link className="entry-forgot" to="/forgot">Забыли пароль?</Link>
+        {error && <div className="alert" role="alert">{error} <a href="/connection-check.html" target="_blank" rel="noreferrer">Проверить соединение</a></div>}
+        <button className="btn entry-go" disabled={busy} aria-busy={busy}>
           {busy ? 'Входим…' : 'Войти'}
         </button>
       </form>
-      <p className="muted small" style={{ marginTop: 22 }}>
-        <Link to="/forgot">Забыли пароль?</Link> Восстановим по почте. Ученикам без почты новый пароль задаёт преподаватель.
-      </p>
-      {reg.data?.open && (
-        <div className="register-cta">
-          <Link to={`/learn-register?return=${encodeURIComponent(returnFromLocation())}`}>Хочу учиться самостоятельно</Link><br/><span>Вы репетитор?</span> <Link to="/register">Создать свой кабинет бесплатно</Link>
-        </div>
-      )}
-      <div className="register-cta" style={{ marginTop: 10 }}>
-        <span>Хотите сначала посмотреть?</span> <Link to="/try">Открыть тестовый кабинет</Link>
+      <div className="entry-options">
+        {reg.data?.open && <>
+          <Link to="/register">Создать кабинет преподавателя</Link>
+          <Link to={`/learn-register?return=${encodeURIComponent(returnFromLocation())}`}>Учиться самостоятельно</Link>
+        </>}
+        <Link to="/try">Открыть тестовый кабинет</Link>
       </div>
       <p className="small" style={{ marginTop: 28, display: 'flex', gap: 16, flexWrap: 'wrap' }}>
         {LEGAL_LINKS.map((l) => <Link key={l.kind} to={`/legal/${l.kind}`} className="muted">{l.label}</Link>)}

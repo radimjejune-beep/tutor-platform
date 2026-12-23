@@ -150,7 +150,10 @@ export default function CommandPalette({ open, onClose, role, nav }) {
     return list2.slice(0, 40);
   }, [q, commands]);
 
-  useEffect(() => setSel(0), [q]);
+  useEffect(() => {
+    setSel(0);
+    if (list.current) list.current.scrollTop=0;
+  }, [q]);
   useEffect(() => {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [sel]);
@@ -190,7 +193,7 @@ export default function CommandPalette({ open, onClose, role, nav }) {
                 return (
                   <div key={`${c.group}-${c.label}-${i}`}>
                     {head && <div className="palette-group">{head}</div>}
-                    <button role="option" aria-selected={i === sel} className="palette-item" onMouseEnter={() => setSel(i)} onClick={() => run(c)}>
+                    <button role="option" aria-selected={i === sel} className="palette-item" onClick={() => run(c)}>
                       <Icon name={c.icon} size={17} />
                       <span className="palette-label">{c.label}</span>
                       {c.hint && <span className="palette-hint">{c.hint}</span>}

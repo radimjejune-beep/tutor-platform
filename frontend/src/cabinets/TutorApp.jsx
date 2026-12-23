@@ -6,7 +6,7 @@ import WritingReview from '../pages/learning/WritingReview';
 import { TutorMethod } from '../pages/Method';
 import { SandboxBar } from '../components/Sandbox';
 import { subjectInfo, hasBank } from '../subjects';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useAuth } from '../auth';
 import { api } from '../api';
 import { Shell, TUTOR_NAV, CLIENT_NAV, MoreMenu } from '../Shell';
@@ -16,7 +16,7 @@ import Help from '../pages/Help';
 import { ChangePassword } from '../pages/Login';
 import { AcceptPlatformTerms } from '../pages/Legal';
 import { NotFound } from './NotFound';
-import AdminPage from '../pages/tutor/Admin';
+const AdminPage=lazy(()=>import('../pages/tutor/Admin.jsx'));
 import Settings from '../pages/tutor/Settings';
 import { LibraryPage, LibraryEditor } from '../pages/tutor/Library';
 import LessonRoom from '../pages/LessonRoom';
@@ -32,7 +32,11 @@ import TutorSchedule from '../pages/tutor/Schedule';
 import Students from '../pages/tutor/Students';
 import StudentPage from '../pages/tutor/StudentPage';
 import {CoachReview} from '../pages/learning/Coach';
-import { AssignmentsList, AssignmentEditor, AssignmentPage, ReviewPage } from '../pages/tutor/Assignments';
+const assignmentPage = name => lazy(()=>import('../pages/tutor/Assignments.jsx').then(module=>({default:module[name]})));
+const AssignmentsList=assignmentPage('AssignmentsList');
+const AssignmentEditor=assignmentPage('AssignmentEditor');
+const AssignmentPage=assignmentPage('AssignmentPage');
+const ReviewPage=assignmentPage('ReviewPage');
 import Finance from '../pages/tutor/Finance';
 import Grammar from '../pages/learning/Grammar';
 import GrammarNotebook from '../pages/learning/GrammarNotebook.jsx';
@@ -89,7 +93,7 @@ export default function TutorApp({ path, params }) {
   else if (parts[0] === 'homework' && parts[2] === 'edit') page = <AssignmentEditor key={`edit-${parts[1]}`} id={Number(parts[1])} />;
   else if (parts[0] === 'homework' && parts[2] === 'review' && parts[3]) page = <ReviewPage assignmentId={Number(parts[1])} homeworkId={Number(parts[3])} />;
   else if (parts[0] === 'homework' && parts[1]) page = <AssignmentPage id={Number(parts[1])} />;
-  else if (parts[0] === 'homework') page = <AssignmentsList />;
+  else if (parts[0] === 'homework') page = <AssignmentsList key={params.get('status')||'main'} reviewLink={params.get('status')==='submitted'}/>;
   else if (parts[0] === 'finance' && parts[1] === 'pricing') page = <Pricing />;
   else if (parts[0] === 'finance') page = <Finance />;
   else if (parts[0] === 'leads') page = <Leads />;
@@ -117,7 +121,7 @@ export default function TutorApp({ path, params }) {
   return (
     <Shell nav={tutorNav} path={path} counts={counts}>
       <SandboxBar />
-      {page}
+      <Suspense fallback={<Spinner/>}>{page}</Suspense>
     </Shell>
   );
 }

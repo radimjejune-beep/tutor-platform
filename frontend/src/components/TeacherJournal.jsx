@@ -10,21 +10,34 @@ const timezone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone;
 const dateObject=day=>new Date(day+'T12:00:00');
 const nextDay=(day,step=1)=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+step);return d.toISOString().slice(0,10);};
 
-export default function TeacherJournal({dashboard,onChanged,onOpenLesson,attention}){
- const [today,setToday]=useState(todayISO),[date,setDate]=useState(()=>{const p=readWorkspace('journal-day',{});return p.anchor===todayISO()&&/^20\d{2}-\d{2}-\d{2}$/.test(p.date||'')?p.date:todayISO();});
+export default function TeacherJournal({date,setDate,dashboard,onChanged,onOpenLesson,attention}){
+ const [today,setToday]=useState(todayISO);
  const [hand,setHand]=useState(()=>readWorkspace('journal-appearance',{hand:false}).hand===true),[view,setView]=useState('lessons');
  const [compact,setCompact]=useState(()=>matchMedia('(max-width:800px)').matches),[planning,setPlanning]=useState(null),[overrides,setOverrides]=useState({});
- const history=useLoad(()=>dashboard.date===date?Promise.resolve(null):api.dashboard({date,timezone:timezone()}),[date,dashboard.date]);
+ const history=useLoad(()=>dashboard.date===date?Promise.resolve(null):api.dashboard({date,timezone:timezone()}),[date,dashboard]);
  useEffect(()=>setOverrides(previous=>Object.keys(previous).length?{}:previous),[dashboard.today,history.data]);
  useEffect(()=>{const media=matchMedia('(max-width:800px)'),changed=()=>setCompact(media.matches);media.addEventListener('change',changed);return()=>media.removeEventListener('change',changed);},[]);
- useEffect(()=>{const tick=()=>{const day=todayISO();setToday(previous=>{if(previous!==day){setDate(value=>value===previous?day:value);}return day;});};const timer=setInterval(tick,60000);window.addEventListener('focus',tick);return()=>{clearInterval(timer);window.removeEventListener('focus',tick);};},[]);
+ const refreshDay=useRef(onChanged);
+ refreshDay.current=onChanged;
+ useEffect(()=>{
+   const tick=()=>{
+     const day=todayISO();
+     if(today===day)return;
+     setToday(day);
+     setDate(value=>value===today?day:value);
+     refreshDay.current();
+   };
+   const timer=setInterval(tick,60000);
+   window.addEventListener('focus',tick);
+   return()=>{clearInterval(timer);window.removeEventListener('focus',tick);};
+ },[today,setDate]);
  useEffect(()=>saveWorkspace('journal-day',{date,anchor:today}),[date,today]);
  useEffect(()=>{saveWorkspace('journal-appearance',{hand});},[hand]);
  const data=dashboard.date===date?dashboard:history.data?.date===date?history.data:null;
  const lessons=(data?.today||[]).map(l=>overrides[l.id]===undefined?l:{...l,private_notes:overrides[l.id]});
  const count=new Set(lessons.map(l=>l.group_id?`${l.group_id}:${l.starts_at}`:l.id)).size;
  const changeDate=value=>{if(/^20\d{2}-\d{2}-\d{2}$/.test(value))setDate(value);};
- const lessonChanged=()=>{history.reload();onChanged();};
+ const lessonChanged=()=>{onChanged();};
  return <section className={`teacher-journal daylight-journal ${hand?'handwritten':''}`} aria-label="Ежедневник преподавателя">
   {compact&&<div className="journal-page-switch" aria-label="Страницы ежедневника"><button type="button" className={`btn btn-sm ${view==='lessons'?'':'btn-secondary'}`} aria-pressed={view==='lessons'} onClick={()=>setView('lessons')}>Занятия</button><button type="button" className={`btn btn-sm ${view==='personal'?'':'btn-secondary'}`} aria-pressed={view==='personal'} onClick={()=>setView('personal')}>Мои дела и заметки</button></div>}
   <JournalWeek date={date} onChange={setDate} today={today}/>
@@ -33,7 +46,7 @@ export default function TeacherJournal({dashboard,onChanged,onOpenLesson,attenti
   <div className="journal-book">
    <div className="journal-page journal-lessons" hidden={compact&&view!=='lessons'}><header className="journal-page-heading"><div><span className="journal-caption">{cap(weekday(dateObject(date)))}</span><h3 className="journal-hand">Занятия на {dayMonth(dateObject(date))}</h3></div><Badge>{history.loading&&dashboard.date!==date?'Загружаем…':`Занятий: ${count}`}</Badge></header>
     {history.loading&&dashboard.date!==date?<div className="journal-loading"><Spinner/></div>:history.error&&dashboard.date!==date?<ErrorBox error={history.error} onRetry={history.reload}/>:<TodayLessons lessons={lessons} journal onPlan={setPlanning} onChanged={lessonChanged} onOpenLesson={onOpenLesson}/>}
-    {!history.loading&&!lessons.length&&<p className="journal-caption">Запишите личные дела справа или добавьте занятие через кнопку вверху страницы.</p>}
+    {!history.error&&!history.loading&&!lessons.length&&<p className="journal-caption">Добавьте занятие кнопкой «+ Занятие» вверху страницы.</p>}
    </div>
    <div className="journal-page journal-personal" hidden={compact&&view!=='personal'}><header className="journal-page-heading"><div><span className="journal-caption">Только для вас</span><h3 className="journal-hand">{date===today?'План на сегодня':'План на день'}</h3></div><Icon name="note" size={22}/></header><PersonalDay key={date} date={date}/></div>
   </div>

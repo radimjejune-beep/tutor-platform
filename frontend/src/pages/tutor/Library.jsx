@@ -46,7 +46,7 @@ function Filters({ f, setF, facets }) {
   return (
     <div className="lib-filters">
       <input className="input" type="search" aria-label="Поиск по библиотеке" placeholder="Поиск по названию, тексту и заметкам" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
-      {f.kind !== 'theory' && (
+      {(f.kind !== 'theory' || f.fav) && (
         <button type="button" className={`btn btn-sm fav-filter ${f.fav ? 'on' : ''}`} aria-pressed={f.fav} onClick={() => setF({ ...f, fav: !f.fav })}>
           <Icon name="star" size={16} /> Избранное
         </button>
@@ -157,7 +157,7 @@ export function LibraryPage({ kind = 'all' }) {
           <div className="lead">{isBooks ? 'Учебники и книги для учителя в PDF: открываются прямо в браузере, видите только вы' : kind==='all'?'Ваши задания, упражнения, уроки и теория вместе. PDF-учебники — в отдельной вкладке.':kind === 'theory' ? 'Теорию видят все ученики в разделе «Теория»' : 'Видите только вы. Ученик увидит задачу или упражнение, когда вы выдадите их на уроке или в задании'}</div>
         </div>
         <div className="row wrap library-header-actions">
-          <Link to="/bank" className="btn btn-secondary"><Icon name="library"/>Найти в банке</Link>
+          {hasBank(subj.subject)&&<Link to="/bank" className="btn btn-secondary"><Icon name="library"/>Найти в банке</Link>}
           <details className="library-create-menu"><summary className="btn btn-secondary">Импорт и конструкторы</summary><div className="library-create-options">
           {!isBooks&&<ImportButton onDone={()=>{list.reload();facets.reload();}}/>}
           <button className="btn btn-secondary" onClick={()=>createSheet('', 'board')}>Конструктор упражнения</button>
@@ -172,7 +172,7 @@ export function LibraryPage({ kind = 'all' }) {
           <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'active' : ''}
             onClick={() => { navigate(`/library/${KIND_PATH[k]}`); }}>{label}</button>
         ))}
-        {hasBank(subj.subject) && <button role="tab" aria-selected={false} onClick={() => navigate('/bank')}><Icon name="library" size={16} /> Банк заданий</button>}
+
       </ScrollTabs>
 
       <div className="lib-layout">
@@ -197,8 +197,10 @@ export function LibraryPage({ kind = 'all' }) {
         {list.loading && <Spinner />}
         {list.error && <ErrorBox error={list.error} onRetry={list.reload} />}
         {list.data && !list.data.length && (
-          <Empty title={f.fav && !f.q ? 'В избранном пусто' : f.q || f.exam || f.tag ? 'Ничего не нашлось' : folderNow ? 'В этой папке пусто' : { all:'Материалов пока нет',task: 'Задачник пуст', game: 'Упражнений пока нет', html: 'Уроков пока нет', theory: 'Теории пока нет' }[kind]}
-            action={<button className="btn" onClick={()=>setAdd(true)}>Добавить материал</button>}>
+          <Empty title={f.fav && !f.q ? 'В избранном пусто' : f.q || f.exam || f.tag || f.subject ? 'Ничего не нашлось' : folderNow ? 'В этой папке пусто' : { all:'Материалов пока нет',task: 'Задачник пуст', game: 'Упражнений пока нет', html: 'Уроков пока нет', theory: 'Теории пока нет' }[kind]}
+            action={f.q||f.fav||f.exam||f.subject||f.tag
+              ? <button className="btn btn-secondary" onClick={()=>setF({...f,q:'',subject:'',exam:'',exam_task:'',tag:'',fav:false})}>Очистить поиск и фильтры</button>
+              : <button className="btn" onClick={()=>setAdd(true)}>Добавить материал</button>}>
             {folderNow && !f.q && !f.fav && 'В этой папке пока нет материалов этого вида. Перетащите сюда материалы из «Все материалы» или добавьте новый. '}
             {f.fav && 'Нажмите звёздочку у задачи, чтобы она появилась здесь и в выборе задач на уроке.'}
             {kind === 'task' && !f.q && !f.fav && 'Добавляйте задачи с пометками: номер задания ОГЭ/ЕГЭ, теги, заметка для себя.'}

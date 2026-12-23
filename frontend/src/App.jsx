@@ -2,7 +2,7 @@
 // Главная, вход и документы в основном файле; кабинеты грузятся отдельно после входа,
 // поэтому главная страница открывается быстрее.
 import { TrySandbox } from './components/Sandbox';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { AuthProvider, useAuth } from './auth';
 import { ToastProvider, Spinner, useRoute } from './ui';
 import { Login, ChangePassword, Register, Forgot, ResetPassword, LearnerRegister } from './pages/Login';
@@ -40,6 +40,11 @@ export default function App() {
   );
 }
 
+function Redirect({to}) {
+  useEffect(()=>{ window.location.hash = to; },[to]);
+  return <Spinner/>;
+}
+
 function Root() {
   const { session, user } = useAuth();
   const route = useRoute();
@@ -64,13 +69,13 @@ function Root() {
     if (path === '/' || path === '') return <Landing />;
     if (path === '/marketplace' || path.startsWith('/marketplace/courses/'))return <main className="commerce-public">{path==='/marketplace'?<CoursesMarketplace/>:<CoursePage slug={path.split('/')[3]}/>}</main>;
     if (path === '/shop') return <Shop />;
-    if(path.startsWith('/word-check')){window.location.hash='/login?return='+encodeURIComponent(path);return <Spinner/>;}
+    if(path.startsWith('/word-check'))return <Redirect to={'/login?return='+encodeURIComponent(path)}/>;
     return <Login />;
   }
   // Витрина уроков открывается и после входа (ссылка «Готовые уроки» в меню)
   if (path === '/shop') return <Shop />;
   // После входа со страницы /login открываем главную кабинета
-  if (['/login','/register','/learn-register'].includes(path)) { window.location.hash = '#'+safeReturn(params.get('return')); return <Spinner />; }
+  if (['/login','/register','/learn-register'].includes(path)) return <Redirect to={safeReturn(params.get('return'))}/>;
   if (user.must_change_password) return <ChangePassword forced />;
   return (
     <Suspense fallback={<Spinner />}>

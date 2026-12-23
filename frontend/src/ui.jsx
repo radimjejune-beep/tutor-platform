@@ -31,6 +31,8 @@ export function useRoute() {
       setPath(getPath());
     };
     window.addEventListener('hashchange', on);
+    // Account changes remount this router. Reconcile any change before subscription.
+    setPath(getPath());
     return () => window.removeEventListener('hashchange', on);
   }, []);
   return path;

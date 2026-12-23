@@ -2,7 +2,7 @@ import {subjectNavigation} from '../subject-workspace.js';
 import {WordQuizList,WordQuizRoom,WordQuizNotice} from '../pages/learning/WordQuiz';
 import Workout from '../pages/learning/Workout';
 import WritingReview from '../pages/learning/WritingReview';
-import {cloneElement,Fragment} from 'react';
+import {cloneElement,Fragment,lazy,Suspense} from 'react';
 import StudyArea from '../components/StudyArea';
 import CoursesMarketplace from '../pages/CoursesMarketplace';
 import CoursePage from '../pages/CoursePage';
@@ -36,7 +36,7 @@ import ClientHomework from '../pages/client/Homework';
 import ClientProgress from '../pages/client/Progress';
 import ClientPayments from '../pages/client/Payments';
 import ReportView from '../pages/client/ReportView';
-import HomeworkPage from '../pages/client/HomeworkPage';
+const HomeworkPage=lazy(()=>import('../pages/client/HomeworkPage.jsx'));
 import { subjectInfo } from '../subjects';
 
 /* ---------- Кабинет ученика / родителя ---------- */
@@ -68,6 +68,7 @@ function ClientCabinet({ path }) {
     }catch(e){try{if(previous===null||previous===undefined)sessionStorage.removeItem(key);else sessionStorage.setItem(key,previous);}catch{}setSwitchError(e.message);}
     finally{switchPending.current=false;setSwitching(false);}
   };
+  const [direction,setDirection]=useState(null);
   const [counts, setCounts] = useState({});
   const parts = path.split('/').filter(Boolean);
 
@@ -77,7 +78,7 @@ function ClientCabinet({ path }) {
     Promise.all([
       api.homework({ student_id: childId, status: 'assigned' }).catch(() => []),
       api.vocab(childId).catch(() => null),
-    ]).then(([list, vocab]) => {if(current)setCounts({ homework: list.length, words: vocab?.stats.due || 0 });});
+    ]).then(([list, vocab]) => {if(current)setCounts({ homework: list.length, words: vocab?.stats?.due || 0 });});
     return()=>{current=false;};
   }, [path, childId]);
 
@@ -103,7 +104,8 @@ function ClientCabinet({ path }) {
   const child = students.find((s) => s.id === childId) || students[0];
   const props = { student: child, isParent: user.role === 'parent' };
 
-  const clientNav = subjectNavigation(CLIENT_NAV,child.subject||user.subject).map((n) => (n.to === '/words' ? { ...n, label: subjectInfo(child.subject || user.subject).vocabTitle } : n));
+  const activeSubject=direction?.studentId===child.id ? direction.subject : child.subject||user.subject;
+  const clientNav = subjectNavigation(CLIENT_NAV,activeSubject).map((n) => (n.to === '/words' ? { ...n, label: subjectInfo(activeSubject).vocabTitle } : n));
   let page;
   if(parts[0]==='word-check')page=parts[1]?<WordQuizRoom key={parts[1]+':'+child.id} id={Number(parts[1])} {...props}/>:<WordQuizList {...props}/>;
   else if (parts.length === 0) page = <ClientHome {...props} />;
@@ -142,10 +144,10 @@ function ClientCabinet({ path }) {
   return (
     <Shell nav={clientNav} path={path} counts={counts} contextLabel={props.isParent?'Родитель · '+child.full_name:child.is_self?'Моё обучение':'Ученик · '+child.full_name}>
       <SandboxBackBar />
-      <section className="family-workspace" aria-label="Активный учебный профиль"><div><span className="meta-label">{props.isParent?'Вы вошли как родитель':child.is_self?'Личный учебный профиль':'Кабинет ученика'}</span><p className="family-context-title">{props.isParent?'Вы смотрите обучение: '+child.full_name:child.is_self?'Моё обучение':child.full_name}</p><p>{props.isParent?'Ответы на задания отправляет ученик из своего аккаунта. Здесь доступны результаты и обратная связь.':child.is_self?'Ваши задания и результаты хранятся отдельно от обучения детей.':'Здесь ваши занятия, задания и прогресс.'}</p></div>{students.length>1&&<div className="family-workspace-actions" role="group" aria-label="Выбрать учебный профиль">{students.map(s=><button key={s.id} type="button" className={`btn btn-sm ${s.id===child.id?'':'btn-secondary'}`} aria-pressed={s.id===child.id} disabled={switching} onClick={()=>choose(s)}>{s.is_self?'Моё обучение':'Ребёнок · '+s.full_name}</button>)}</div>}</section>
+      <section className={`family-workspace ${props.isParent?"is-parent":"is-student"}`} aria-label="Активный учебный профиль"><div><span className="meta-label">{props.isParent?'Вы вошли как родитель':child.is_self?'Личный учебный профиль':'Кабинет ученика'}</span><p className="family-context-title">{props.isParent?'Профиль ученика · '+child.full_name:child.is_self?'Моё обучение':child.full_name}</p><p>{props.isParent?'Ответы на задания отправляет ученик из своего аккаунта. Здесь доступны результаты и обратная связь.':child.is_self?'Ваши задания и результаты хранятся отдельно от обучения детей.':null}</p></div>{students.length>1&&<div className="family-workspace-actions" role="group" aria-label="Выбрать учебный профиль">{students.map(s=><button key={s.id} type="button" className={`btn btn-sm ${s.id===child.id?'':'btn-secondary'}`} aria-pressed={s.id===child.id} disabled={switching} onClick={()=>choose(s)}>{s.is_self?'Моё обучение':'Ребёнок · '+s.full_name}</button>)}</div>}</section>
       {user.role==='student'&&parts[0]!=='word-check'&&<WordQuizNotice student={child}/>}
       {switchError&&<div className="alert" role="alert">{switchError}</div>}
-      {parts[0]==='word-check'?page:<StudyArea key={child.id} student={child}>{active=>page?.type===Fragment?page:cloneElement(page,{student:active,key:`${child.id}:${active.subject}:${path}`})}</StudyArea>}
+      <Suspense fallback={<Spinner/>}>{parts[0]==='word-check'?page:<StudyArea onDirection={setDirection} key={child.id} student={child}>{active=>page?.type===Fragment?page:cloneElement(page,{student:active,key:`${child.id}:${active.subject}:${path}`})}</StudyArea>}</Suspense>
     </Shell>
   );
 }

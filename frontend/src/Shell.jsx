@@ -3,7 +3,7 @@ import DaylightIcon from './components/DaylightIcon.jsx';
 // Shell.jsx — каркас кабинета: боковое меню (компьютер) и нижнее меню (телефон)
 import { useAuth } from './auth';
 import { BRAND } from './config';
-import { createContext, Fragment, useContext, useLayoutEffect, useState, useEffect } from 'react';
+import { createContext, Fragment, useContext, useLayoutEffect, useRef, useState, useEffect } from 'react';
 import { Icon, Link, goBack, navigate } from './ui';
 import NotificationBell from './components/Notifications';
 import NotificationCenter from './components/NotificationCenter.jsx';
@@ -110,6 +110,41 @@ export function Shell({ nav, path, counts = {}, children, contextLabel }) {
   const view=new URLSearchParams(location.hash.split('?')[1]||'').get('view')||'';
   const navigation=workspaceNavigation(nav,user.role,path,view);
   const role=contextLabel||ROLE_LABEL[user.role];
+  const contextRef=useRef(null);
+  const [extra,setExtra]=useState(false);
+  const moreRef=useRef(null);
+  useEffect(()=>{
+    if (!extra) return;
+    const outside=event=>{
+      const menu=moreRef.current;
+      if(!menu?.open||menu.contains(event.target))return;
+      if(event.type==='keydown'&&event.key!=='Escape')return;
+      menu.open=false;
+      if(event.type==='keydown')menu.querySelector('summary').focus();
+    };
+    document.addEventListener('pointerdown',outside);
+    document.addEventListener('keydown',outside);
+    return ()=>{
+      document.removeEventListener('pointerdown',outside);
+      document.removeEventListener('keydown',outside);
+    };
+  },[extra]);
+  useLayoutEffect(()=>{
+    const nav=contextRef.current;
+    const adjust=()=>{
+      setExtra(nav.scrollWidth>nav.clientWidth+1);
+      const active=nav.querySelector('[aria-current="page"]');
+      if (!active) return;
+      const item=active.getBoundingClientRect(),frame=nav.getBoundingClientRect();
+      if (item.left<frame.left || item.right>frame.right)
+        nav.scrollLeft+=item.left-frame.left-(frame.width-item.width)/2;
+    };
+    adjust();
+    const observer=typeof ResizeObserver==='function'?new ResizeObserver(adjust):null;
+    observer?.observe(nav);
+    for (const link of nav.children) observer?.observe(link);
+    return ()=>observer?.disconnect();
+  },[path,view,role,navigation.key]);
   const initials=String(user.full_name||'?').trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();
   usePaletteHotkey(setPalette);
   useLayoutEffect(()=>{navHistory.clear();return()=>navHistory.clear();},[user.id,user.role,user.context]);
@@ -124,9 +159,17 @@ export function Shell({ nav, path, counts = {}, children, contextLabel }) {
       <div className="sidebar-foot">{user.role!=='learner'&&<Link to="/help" className="daylight-foot-link"><DaylightIcon name="book" size={18}/>Помощь</Link>}<Link to="/profile" className="daylight-foot-link"><DaylightIcon name="user" size={18}/>Профиль</Link><button type="button" className="daylight-foot-link" onClick={logout}><DaylightIcon name="logout" size={18}/>Выйти</button></div>
     </aside>
     <div className="main"><header className="topbar">
-      <Link to="/" className="brand-name daylight-mobile-brand" aria-label="Lessonfold — главная кабинета"><img className="brand-symbol" src="/icon.svg" alt=""/><span>{BRAND.name}<small className="daylight-mobile-role">{role}</small></span></Link>
-      <nav className="daylight-context" aria-label="Страницы раздела">{navigation.context.map(item=><Link key={item.to} to={item.to} className={item.selected?'active':''} aria-current={item.selected?'page':undefined}>{item.label}</Link>)}</nav>
-      <div className="daylight-top-tools"><button type="button" className="daylight-search" onClick={()=>setPalette(true)} title="Быстрый поиск (Ctrl+K)" aria-label="Поиск"><DaylightIcon name="search" size={18}/><span>Поиск по кабинету</span><kbd>⌘ K</kbd></button>{user.role!=='learner'&&<NotificationBell path={path} compact/>}<Link to="/profile" className="daylight-account" aria-label={`Профиль: ${user.full_name}. ${role}`}><span className="who-ava">{initials}</span><span><b>{user.full_name}</b><small>{role}</small></span><DaylightIcon name="chevron-right" size={14}/></Link></div>
+      <Link to="/" className="brand-name daylight-mobile-brand" title="Главная кабинета"><img className="brand-symbol" src="/icon.svg" alt=""/><span>{BRAND.name}<small className="daylight-mobile-role">{role}</small></span></Link>
+      <div className="context-track"><nav ref={contextRef} className="daylight-context" aria-label="Страницы раздела">{navigation.context.map(item=><Link key={item.to} to={item.to} className={item.selected?'active':''} aria-current={item.selected?'page':undefined}>{item.label}</Link>)}</nav>
+        {extra && <details ref={moreRef} className="context-more" key={path+view}
+          onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false;}}
+          onKeyDown={e=>{if(e.key==='Escape'){e.currentTarget.open=false;e.currentTarget.querySelector('summary').focus();}}}>
+          <summary aria-label="Все страницы раздела" title="Все страницы раздела"><DaylightIcon name="more"/></summary>
+          <div>{navigation.context.map(item=><Link key={item.to} to={item.to} aria-current={item.selected?'page':undefined}
+            onClick={e=>{e.currentTarget.closest('details').open=false;}}>{item.label}</Link>)}</div>
+        </details>}
+      </div>
+      <div className="daylight-top-tools"><button type="button" className="daylight-search" onClick={()=>setPalette(true)} title="Быстрый поиск (Ctrl+K)" aria-keyshortcuts="Control+k Meta+k"><DaylightIcon name="search" size={18}/><span className="search-label">Поиск по кабинету</span><kbd aria-hidden="true">{/Mac|iPhone|iPad/.test(navigator.platform)?"⌘":"Ctrl"} K</kbd></button>{user.role!=='learner'&&<NotificationBell path={path} compact/>}<Link to="/profile" className="daylight-account" title={`${user.full_name} · ${role}`}><span className="who-ava" aria-hidden="true">{initials}</span><span><b>{user.full_name}</b><small>{role}</small></span><span className="sr-only">Профиль</span><DaylightIcon name="chevron-right" size={14}/></Link></div>
     </header>
     <BackCtx.Provider value={setOwnBack}><main className="content" id="workspace-content" tabIndex={-1}><div className="content-nav"><BackBar path={path} hidden={ownBack}/><Breadcrumbs path={path} entities={entities}/></div><BreadcrumbNames.Provider value={setEntities}>{children}</BreadcrumbNames.Provider></main></BackCtx.Provider>
     <CommandPalette open={palette} onClose={()=>setPalette(false)} role={user.role} nav={nav}/>

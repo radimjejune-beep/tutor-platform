@@ -9,12 +9,15 @@ const BASE = API_BASE;
 const TOKEN_KEY = 'tp_token';
 
 let memoryToken = null;
+let useMemory = false;
 export const getToken = () => {
+  if (useMemory) return memoryToken;
   try { return localStorage.getItem(TOKEN_KEY); } catch { return memoryToken; }
 };
 export const setToken = (t) => {
   memoryToken = t || null;
-  try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch { /* Вход работает до закрытия вкладки. */ }
+  try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); useMemory = false; }
+  catch { useMemory = true; } // Safari can allow reads but reject writes.
 };
 
 // Ошибка API с понятным текстом от сервера
