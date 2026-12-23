@@ -1,0 +1,818 @@
+/* Shared details for Daylight, including public entry screens. */
+.auth {
+  min-height: 100svh;
+  background: #fffdfa;
+}
+.auth .auth-art {
+  margin: 18px;
+  border-radius: 28px;
+  padding: clamp(32px, 5vw, 90px);
+  background:
+    radial-gradient(ellipse at 82% 70%, #facfc7 0%, transparent 48%),
+    radial-gradient(ellipse at 4% 25%, #f2eafa 5%, transparent 52%),
+    linear-gradient(144deg, #e8e1fd, #fff1e4 70%, #ffe2c9);
+  color: var(--ink);
+  isolation: isolate;
+}
+.auth-art::after {
+  inset: auto;
+  top: 50%;
+  left: -42%;
+  width: 152%;
+  aspect-ratio: 1;
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  z-index: -1;
+}
+.auth-art .brand-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  font-size: 30px;
+  text-decoration: none;
+  align-self: flex-start;
+}
+.auth-art .brand-name img {
+  width: 38px;
+  height: 38px;
+}
+.entry-illustration {
+  position: relative;
+  margin: 48px 0;
+}
+.auth .auth-quote {
+  font:
+    800 clamp(42px, 5.1vw, 88px)/1.08 Manrope,
+    var(--sans);
+  letter-spacing: -0.06em;
+  max-width: 12ch;
+}
+.auth .auth-quote span {
+  color: var(--green-deep);
+  display: block;
+}
+.entry-illustration img {
+  display: block;
+  width: 115%;
+  margin: -2% -8% 0;
+  pointer-events: none;
+  filter: drop-shadow(0 16px 20px #93456026);
+}
+.entry-caption {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.entry-caption i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.auth .auth-card {
+  max-width: 414px;
+  min-width: 0;
+}
+.auth .auth-form-wrap {
+  min-width: 0;
+}
+.auth .auth-card .page-title {
+  font-size: clamp(30px, 3vw, 44px);
+  line-height: 1.15;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.auth .entry-intro {
+  margin: 10px 0 4px;
+  color: var(--muted);
+}
+.entry-help {
+  font-size: 14px;
+  line-height: 1.55;
+  margin-bottom: 20px;
+}
+.entry-help summary,
+.entry-options a,
+.entry-forgot,
+.entry-help + p a {
+  color: var(--green-deep);
+  font-weight: 600;
+  cursor: pointer;
+}
+.entry-help summary {
+  padding: 8px 0;
+  min-height: 36px;
+}
+.entry-help p {
+  padding: 10px 14px;
+  background: #f7f2fa;
+  margin: 0;
+  border-radius: 12px;
+}
+.entry-help p + p {
+  margin-top: 4px;
+}
+.entry-password {
+  position: relative;
+}
+.auth .entry-password input {
+  padding-right: 50px;
+  width: 100%;
+}
+.entry-password button {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  cursor: pointer;
+  width: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+}
+.entry-password button:hover {
+  color: var(--green);
+  background: var(--green-soft);
+}
+.entry-forgot {
+  align-self: end;
+  justify-self: end;
+  font-size: 14px;
+}
+.auth .entry-go {
+  min-height: 50px;
+  font-size: 16px;
+}
+.entry-options {
+  display: grid;
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.entry-options a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  min-height: 40px;
+  color: var(--ink-2);
+}
+.entry-options a:after {
+  content: '↗';
+  font-size: 18px;
+  color: var(--green);
+}
+.entry-options a:hover {
+  color: var(--green);
+}
+.auth .auth-card .input {
+  min-height: 48px;
+  font-size: 16px;
+}
+.auth .auth-card .field > label {
+  font-size: 14px;
+}
+.auth .auth-card .small a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (min-width: 761px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr) minmax(410px, 1fr);
+  }
+  .auth .auth-art {
+    display: flex;
+  }
+}
+@media (max-width: 760px) {
+  .auth {
+    display: block;
+    background: linear-gradient(160deg, #f4ebfa, transparent 230px), #fffdfa;
+  }
+  .auth .auth-mobile-brand {
+    background: none;
+    border: none;
+    padding: 22px 22px 6px;
+  }
+  .auth .auth-form-wrap {
+    padding: 18px 22px 42px;
+  }
+  .auth .auth-mobile-brand .brand-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+  .entry-options a {
+    min-height: 44px;
+  }
+}
+/* Section links remain visible, the rest can be opened from the same row. */
+.context-track {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+}
+.context-track .daylight-context {
+  order: 0;
+  flex: 1;
+  align-self: stretch;
+  scrollbar-width: none;
+}
+.context-track .daylight-context::-webkit-scrollbar {
+  display: none;
+}
+.context-track .daylight-context a {
+  font-size: 14px;
+}
+.context-more summary,
+.queue-group summary {
+  list-style: none;
+  cursor: pointer;
+}
+.context-more summary::-webkit-details-marker,
+.queue-group summary::-webkit-details-marker {
+  display: none;
+}
+.context-more summary {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--surface-2);
+}
+.context-more[open] summary,
+.context-more summary:hover {
+  background: var(--green-soft);
+  color: var(--green-deep);
+}
+.context-more > div {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  display: grid;
+  gap: 3px;
+  padding: 8px;
+  background: white;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  width: min(300px, 100%);
+  max-height: 60vh;
+  overflow: auto;
+  box-shadow: var(--shadow-pop);
+  z-index: 2;
+}
+.context-more a {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.context-more a:hover {
+  background: var(--surface-2);
+}
+.context-more a[aria-current] {
+  color: var(--green-deep);
+  background: var(--green-soft);
+  font-weight: 600;
+}
+.daylight-account small {
+  font-size: 12px;
+}
+.daylight-account b {
+  font-size: 13px;
+}
+.daylight-shell .topbar .daylight-account {
+  min-height: 42px;
+}
+.daylight-shell .topbar .daylight-search {
+  min-height: 40px;
+}
+.daylight-shell .daylight-day-heading > .row > .btn {
+  background: var(--green);
+  color: white;
+  border: 1px solid transparent;
+  min-height: 44px;
+  font-size: 14px;
+}
+.daylight-shell .daylight-day-heading > .row > .btn:hover {
+  background: var(--green-deep);
+  color: white;
+}
+.daylight-day-heading .lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+.return-today,
+.queue-more {
+  color: var(--green-deep);
+  background: none;
+  font: 600 13px/1.4 var(--sans);
+  border: none;
+  cursor: pointer;
+  padding: 4px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.return-today {
+  min-height: 32px;
+}
+.queue-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.queue-group {
+  background: white;
+  border-radius: 14px;
+  min-width: 0;
+  box-shadow: 0 2px 4px #46235104;
+}
+.queue-group summary,
+.queue-item {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  min-height: 58px;
+  padding: 12px 16px;
+  font: 600 14px/1.4 var(--sans);
+  border-radius: 14px;
+  color: var(--ink);
+}
+.queue-group summary:hover,
+.queue-item:hover {
+  background: #fff7f4;
+  text-decoration: none;
+}
+.queue-group summary span,
+.queue-item > span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.queue-group summary b {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  min-height: 26px;
+  border-radius: 8px;
+  background: var(--lavender);
+  font-size: 13px;
+}
+.queue-group:nth-child(2) summary b {
+  background: var(--apricot);
+}
+.queue-group:nth-child(3) summary b {
+  background: var(--green-soft);
+}
+.queue-group summary svg:first-child {
+  color: var(--green);
+}
+.queue-group[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.queue-list {
+  padding: 0 6px 6px;
+}
+.queue-item {
+  width: 100%;
+  padding: 12px 10px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-decoration: none;
+  flex-wrap: wrap;
+}
+.queue-item small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.queue-item > span + span,
+.queue-more {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green-deep);
+}
+.queue-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 10px;
+}
+.daylight-shell .daylight-journal .today-body .today-name,
+.daylight-shell .daylight-journal .today-body .list-title {
+  overflow-wrap: anywhere;
+}
+.daylight-shell
+  :is(
+    .family-workspace,
+    .assign-row,
+    .study-next,
+    .daylight-day-heading,
+    .today-name,
+    .library-add-type
+  ) {
+  overflow-wrap: anywhere;
+}
+.daylight-shell .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.daylight-shell .journal-entry-menu summary {
+  white-space: nowrap;
+}
+@media (min-width: 801px) and (max-width: 1080px) {
+  .daylight-shell .daylight-account > span:nth-child(2) {
+    display: grid;
+    max-width: 98px;
+  }
+}
+
+.daylight-shell .btn:focus-visible,
+.auth :focus-visible,
+.daylight-shell :is(summary, a, button):focus-visible {
+  outline: 3px solid #784880;
+  outline-offset: 2px;
+}
+.daylight-context > a:focus-visible {
+  outline-offset: -4px;
+}
+@media (max-width: 800px) {
+  .context-track {
+    order: 2;
+    flex-basis: 100%;
+    min-height: 46px;
+  }
+  .context-track .daylight-context a {
+    font-size: 13px;
+  }
+  .daylight-shell .daylight-day-heading > .row > .btn {
+    padding-inline: 13px;
+  }
+  .daylight-heading-art {
+    display: none;
+  }
+  .daylight-shell .daylight-day-heading .page-title {
+    font-size: clamp(24px, 6.5vw, 34px);
+  }
+  .daylight-shell .daylight-day-heading {
+    gap: 8px;
+  }
+  .queue-groups {
+    gap: 8px;
+  }
+}
+/* Family and learning overview */
+.daylight-shell .family-workspace {
+  background: #f3eefb;
+  border: 1px solid #e8dff4;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  color: var(--ink);
+}
+.daylight-shell .family-workspace .meta-label,
+.daylight-shell .family-workspace p {
+  color: #544269;
+}
+.daylight-shell .family-workspace .family-context-title {
+  color: var(--ink);
+  font:
+    700 18px/1.4 Manrope,
+    var(--sans);
+  margin: 2px 0;
+}
+.daylight-shell .family-workspace p:empty {
+  display: none;
+}
+.daylight-shell .family-workspace.is-student:not(:has(.family-workspace-actions)) > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.daylight-shell .family-workspace.is-student:not(:has(.family-workspace-actions)) {
+  padding: 10px 18px;
+  background: #fff2e8;
+  border-color: #fae4d7;
+}
+.daylight-shell .family-workspace.is-student .meta-label {
+  color: var(--green-deep);
+}
+.study-only {
+  font-size: 14px;
+  color: var(--ink-2);
+  margin: 0 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.study-only:before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.daylight-shell .hero.study-next {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--ink);
+  background: linear-gradient(118deg, #fce6d7, #ffefe8 70%, #f5e5ef);
+  border: 1px solid #f7dcd5;
+  border-radius: 20px;
+  padding: clamp(18px, 2.6vw, 38px);
+}
+.hero.study-next:after {
+  content: '';
+  position: absolute;
+  inset: auto -5% 31% auto;
+  width: min(50%, 310px);
+  height: 46%;
+  background: url(/design/daylight-fold.png) center/contain no-repeat;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.74;
+}
+.hero.study-next .hero-date,
+.hero.study-next .hero-time,
+.daylight-shell .warmup .warmup-title {
+  color: var(--ink);
+  font:
+    800 clamp(25px, 2.55vw, 42px)/1.2 Manrope,
+    var(--sans);
+  letter-spacing: -0.045em;
+}
+.hero.study-next .hero-label,
+.hero.study-next .hero-time {
+  color: var(--green-deep);
+}
+.hero.study-next .hero-meta {
+  color: var(--ink-2);
+  max-width: 75%;
+}
+.daylight-shell .hero.study-next .btn {
+  background: white;
+  border: 1px solid #dfc4c2;
+  color: var(--ink);
+}
+.daylight-shell .hero.study-next .btn:first-child,
+.daylight-shell .hero.study-next .btn:hover {
+  background: var(--green);
+  color: white;
+  border-color: var(--green);
+}
+.daylight-shell .hero.study-next .btn:first-child:hover {
+  background: var(--green-deep);
+}
+.daylight-shell .warmup {
+  background: var(--lavender);
+  border: 1px solid #e8dff4;
+  border-radius: 16px;
+}
+.daylight-shell .warmup .warmup-title {
+  font-size: 21px;
+  letter-spacing: -0.025em;
+}
+.daylight-shell .next-homework {
+  background: #f6f2fb;
+  border-color: #e8dff4;
+}
+.daylight-shell .assignment-views .btn[aria-pressed='true'] .badge {
+  color: var(--green-deep);
+  background: white;
+}
+.daylight-shell .assignment-views .btn[aria-pressed='false'] .badge {
+  color: #534463;
+  background: white;
+}
+.daylight-shell .assignment-views .btn[aria-pressed='true'] {
+  background: var(--green);
+  color: white;
+}
+.daylight-shell .lib-filters .fav-filter[aria-pressed='false'] {
+  background: white;
+  color: var(--ink-2);
+  border-color: var(--line-strong);
+}
+.daylight-shell .lib-filters .fav-filter[aria-pressed='false']:hover {
+  background: #fff6ed;
+  color: var(--green-deep);
+  border-color: var(--green);
+}
+.daylight-shell .lib-filters .fav-filter[aria-pressed='true'] {
+  background: var(--green-soft);
+  color: var(--green-deep);
+  border-color: var(--green);
+}
+.daylight-shell .lib-filters .fav-filter[aria-pressed='true'] svg {
+  fill: currentColor;
+}
+.daylight-shell .lib-filters .library-advanced > summary {
+  min-height: 42px;
+  align-content: center;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.daylight-shell .library-result-list .empty {
+  background: linear-gradient(120deg, #faf7ff, #fff7f2);
+}
+.daylight-shell .library-result-list .empty-title {
+  font:
+    700 22px/1.3 Manrope,
+    var(--sans);
+}
+.daylight-shell .library-add-type {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 17px;
+}
+.daylight-shell .library-add-type:hover {
+  background: var(--lavender);
+  border-color: #d4c0ee;
+  text-decoration: none;
+}
+@media (max-width: 540px) {
+  .hero.study-next:after {
+    opacity: 0.35;
+  }
+  .daylight-shell .hero.study-next .hero-meta {
+    max-width: none;
+  }
+  .daylight-shell .warmup {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .daylight-shell .family-workspace.is-student:not(:has(.family-workspace-actions)) > div {
+    gap: 2px 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes paper-arrive {
+    from {
+      opacity: 0.4;
+      transform: translate(-10px, 6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .entry-illustration img {
+    animation: paper-arrive 0.6s ease-out;
+  }
+  .queue-list,
+  .context-more > div,
+  .entry-help p {
+    animation: daylight-enter 0.16s ease-out;
+  }
+  .queue-group summary svg:last-child,
+  .entry-options a:after {
+    transition: transform 0.18s ease;
+  }
+  .entry-options a:hover:after {
+    transform: translate(2px, -2px);
+  }
+  .queue-item,
+  .library-add-type,
+  .daylight-shell .btn,
+  .entry-go {
+    transition:
+      background-color 0.16s ease,
+      border-color 0.16s ease,
+      box-shadow 0.16s ease,
+      transform 0.16s ease;
+  }
+  .daylight-shell .btn:not(:disabled):active,
+  .entry-go:active {
+    transform: scale(0.98);
+  }
+}
+
+.assignment-filters #more-assignment-filters {
+  display: contents;
+}
+.assignment-filters .mobile-filter-toggle {
+  display: none;
+}
+@media (max-width: 800px) {
+  .daylight-shell .assignment-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 10px;
+    padding: 12px;
+  }
+  .assignment-filters #more-assignment-filters {
+    display: none;
+  }
+  .assignment-filters #more-assignment-filters.is-open {
+    display: grid;
+    grid-column: 1/-1;
+    gap: 10px;
+  }
+  .assignment-filters .mobile-filter-toggle {
+    display: flex;
+    min-height: 46px;
+    padding-inline: 12px;
+  }
+  .daylight-shell .assignment-filters > .field {
+    min-width: 0;
+    grid-column: auto;
+  }
+  .daylight-shell .assignment-filters > .field input {
+    width: 100%;
+    font-size: 16px;
+  }
+  .daylight-shell .assignment-views {
+    margin-bottom: 14px;
+    gap: 6px;
+  }
+  .daylight-shell .assignment-students {
+    display: none;
+  }
+  .daylight-shell .assignment-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .daylight-shell .daylight-mobile-role {
+    font-size: 11px;
+    max-width: 38vw;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+}
+@media (max-width: 370px) {
+  .daylight-shell .assignment-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .daylight-shell .daylight-mobile-brand .brand-symbol {
+    display: none;
+  }
+}
+
+@media (max-width: 1280px) {
+  .daylight-shell .daylight-search .search-label {
+    display: block;
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
+.daylight-shell
+  :is(.journal-options, .daylight-lesson-details, .daylight-add-entry)
+  > summary::-webkit-details-marker {
+  display: none;
+}
+.daylight-shell :is(.journal-options, .daylight-lesson-details, .daylight-add-entry) > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 30px;
+  align-content: center;
+}
+.daylight-shell :is(.journal-options, .daylight-lesson-details, .daylight-add-entry) > summary:before {
+  content: '';
+  display: inline-block;
+  height: 6px;
+  width: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+  vertical-align: 2px;
+  margin: 0 8px 0 2px;
+}
+.daylight-shell
+  :is(.journal-options, .daylight-lesson-details, .daylight-add-entry)[open]
+  > summary:before {
+  transform: rotate(45deg);
+}
